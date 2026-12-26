@@ -1,0 +1,8 @@
+{
+  // Cloudflare hosting settings. The site is plain files: no server code, no database, no secrets.
+  "name": "was-fiction",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": { "directory": "./dist" }
+}
