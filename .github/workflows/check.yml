@@ -1,0 +1,26 @@
+name: Check
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node scripts/validate.mjs
+      - run: node scripts/build.mjs "${{ vars.SITE_URL }}" --posts
+      - name: Collect share images of changed ideas
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "$BASE:public/data/ideas.json" > /tmp/old.json || echo '[]' > /tmp/old.json
+          node -e '
+            const fs = require("fs"), old = Object.fromEntries(JSON.parse(fs.readFileSync("/tmp/old.json")).map((i) => [i.id, JSON.stringify(i)]));
+            for (const i of JSON.parse(fs.readFileSync("public/data/ideas.json"))) if (old[i.id] !== JSON.stringify(i)) fs.cpSync(`dist/i/${i.id}`, `cards/${i.id}`, { recursive: true, filter: (f) => !f.endsWith(".html") });'
+      - uses: actions/upload-artifact@v7
+        with: { name: share-images, path: cards, if-no-files-found: ignore }
