@@ -1,0 +1,32 @@
+// Stops a pull request that breaks the rules in README.md.
+import { readFileSync } from 'node:fs';
+import { ICONS } from '../public/icons.js';
+import { ORDER, at, ideaCaption } from '../public/model.js';
+const ideas = JSON.parse(readFileSync('public/data/ideas.json', 'utf8')), shows = JSON.parse(readFileSync('public/data/shows.json', 'utf8')), bad = [], warn = [], ids = new Set(), cases = new Set();
+const today = new Date().toISOString().slice(0, 10), DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/, max = { name: 36, short: 18, screen: 96, today: 110, gap: 96, next: 80 };
+const KEYS = ['id', 'case', 'name', 'short', 'icon', 'seen', 'screen', 'today', 'gap', 'next', 'log'];
+let open = 0;
+for (const i of ideas) {
+  const no = (t) => bad.push(`${i.id}: ${t}`);
+  for (const k of Object.keys(i)) if (!KEYS.includes(k)) no(`unknown field "${k}"`);
+  if (!/^[a-z0-9-]+$/.test(i.id || '') || ids.has(i.id)) no('id is missing, badly formed or used twice'); ids.add(i.id);
+  if (!Number.isInteger(i.case) || cases.has(i.case)) no('case number is missing or used twice'); cases.add(i.case);
+  if (!ICONS[i.icon]) no(`icon "${i.icon}" is not in icons.js`);
+  for (const [k, m] of Object.entries(max)) { if (k !== 'next' && !i[k]) no(`${k} is empty`); if ((i[k] || '').length > m) no(`${k} has ${i[k].length} characters, limit ${m}`); }
+  if (!i.seen?.length || i.seen.some((s) => typeof s[0] !== 'string' || !Number.isInteger(s[1]))) { no('seen needs [title, year] pairs'); continue; }
+  const idea = (i.log || []).filter((l) => l[1] === 'idea'); if (idea.length !== 1) { no('the log needs exactly one "idea" entry'); continue; }
+  for (const [t, y] of i.seen) for (const s of Object.keys(shows)) if (t.startsWith(s + ': ') && !shows[s].some((e) => s + ': ' + e[0] === t && e[1] === y)) no(`"${t}" (${y}) is not in shows.json`);
+  if (+idea[0][0].slice(0, 4) !== Math.min(...i.seen.map((s) => s[1]))) no('the "idea" year is not the earliest year in "seen"');
+  i.log.forEach(([d, s, t, u, c], k) => {
+    if (!DATE.test(d)) no(`bad date "${d}"`); else if (d > today) no(`date ${d} is in the future`);
+    if (k && d.slice(0, 4) < i.log[k - 1][0].slice(0, 4) || k && d.length > 4 && i.log[k - 1][0].length > 4 && d < i.log[k - 1][0]) no(`log is out of order at ${d}`);
+    if (![...ORDER, 'note'].includes(s)) no(`unknown status "${s}"`); if (!t || t.length > 110) no(`text at ${d} is empty or over 110 characters`);
+    if (u && !/^https:\/\/[^\s"<>]+$/.test(u)) no(`source at ${d} must be an https link`);
+    if (s !== 'idea' && s !== 'note' && !u) no(`status change at ${d} has no source`); if (s === 'note' && !u) warn.push(`${i.id}: note at ${d} has no source`);
+    if (c && (!/^\d{4}-\d{2}-\d{2}$/.test(c) || c > today)) no(`check date "${c}" is wrong`); if (u && !c) open++;
+  });
+  const n = ideaCaption(i).length; if (n > 250) no(`share caption has ${n} characters, limit 250`);
+  if (!at(i).status) no('has no status');
+}
+warn.forEach((w) => console.log('Warning ', w)); console.log(`${ideas.length} ideas read. Sources not checked yet: ${open}.`);
+if (bad.length) { console.error('\n' + bad.map((b) => 'Error    ' + b).join('\n')); process.exit(1); } console.log('All rules pass.');

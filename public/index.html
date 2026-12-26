@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Was Fiction</title>
+<meta name="claude:search" content="An infographic tracker of ideas from sci-fi films and series, such as robotaxis, deepfakes and hoverboards. One timeline shows the year each idea appeared on screen, became possible, was used somewhere and became widespread. Play the years, filter by title, open the dated and sourced history of an idea, read a waiting-time chart and a table, enter a birth year, and make share images. Yellow page with blue bars and red date stamps.">
+<meta name="description" content="The dates when ideas from sci-fi films and series became real, with statuses and sources.">
+<!--og-->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23D9182B'/%3E%3Cpath d='M5 9l4 15 7-13 7 13 4-15' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<header class="band top"><a class="logo" href="#top" aria-label="Was Fiction, start"><b>Was</b><span>Fiction</span></a>
+<nav><a href="#chart">Chart</a><a href="#table">Table</a><a href="#born">Your year</a></nav></header>
+
+<main id="top">
+<section class="band hero">
+  <div class="pitch"><h1>The dates when science fiction became real</h1>
+  <p>Pick a film or series, such as Black Mirror. Each bar starts when the idea appeared on screen, and its colour changes when reality catches up.</p></div>
+  <ul id="legend" class="legend"></ul>
+  <div class="board" id="board">
+    <div class="filters"><div id="titles" class="chips scroll" aria-label="Film or series"></div>
+    <select id="st" aria-label="Status"><option value="">Any status</option></select>
+    <select id="sort" aria-label="Sort"><option value="old">Oldest film first</option><option value="new">Latest change first</option><option value="real">First to become real</option><option value="wait">Longest wait first</option></select></div>
+    <div id="map"></div>
+    <div class="stick"><div class="dial"><button id="run">Play</button><input id="year" type="range" min="1960" aria-label="Year"><output id="yearOut" for="year"></output></div>
+    <p id="event" class="event"></p><div id="axis" class="axis"></div></div>
+    <div id="rows" class="rows"></div>
+  </div>
+  <div class="acts"><button id="shareTime" class="pri">Share this timeline</button></div>
+</section>
+
+<section class="band news"><div><h2>Latest status news</h2><ol id="latest" class="ledger"></ol></div>
+<div><h2>Next changes to watch</h2><ol id="watch" class="watch"></ol></div></section>
+
+<section class="band chart" id="chart"><h2>How long each idea waited to leave the screen</h2><p class="note">Dots on the red line still wait, and they climb one year every year. Dots below it are in use. Recent films cannot show a long wait yet.</p><div id="waitBox"></div></section>
+
+<section class="band data" id="table"><h2>All the data</h2><div class="tools"><input id="q" type="search" placeholder="Search ideas or titles" aria-label="Search ideas or titles"></div><div id="view"></div></section>
+
+<section class="band born" id="born">
+  <div><h2>What was still fiction when you were born?</h2>
+  <label for="by">Your birth year</label><div class="by"><button id="bm" aria-label="One year earlier">−</button><input id="by" type="number" inputmode="numeric" min="1940" max="2020" value="1990"><button id="bp" aria-label="One year later">+</button></div>
+  <button id="shareBorn" class="pri">Share my year</button><p id="bornStill"></p></div>
+  <ol id="bornList"></ol>
+</section>
+
+<section class="band rules" id="rules">
+  <h2>How an idea changes status</h2>
+  <ol id="ladder" class="ladder"></ol>
+  <div class="cols"><p>When a case is in doubt, it keeps the lower status. A demo is not a product, and a promise is not a delivery.</p><p>Each change needs a date and a source. A source marked "checked" was read on the date shown. The others wait for their check.</p><p>All cases live in one open data file. An agent reads the news, proposes changes with sources, and a person approves each one.</p></div>
+</section>
+
+<section class="band extra"><details id="bingo"><summary>Extra: play it as bingo</summary>
+<p>24 ideas on one card. Five in a line that are in use make a bingo.</p>
+<div class="card"><div class="letters" aria-hidden="true"><i>B</i><i>I</i><i>N</i><i>G</i><i>O</i></div><div class="grid" id="grid"></div></div>
+<div class="acts"><button id="deal">New card</button><button id="shareCard">Share this card</button></div></details></section>
+</main>
+<footer class="band foot"><p>Was Fiction is an independent project. Films and series are named for reference and belong to their owners.</p><p id="asof"></p></footer>
+
+<dialog id="file" aria-labelledby="fTitle"><div id="fileBody"></div></dialog>
+<dialog id="share" aria-labelledby="sTitle"><div class="sheet"><header><h2 id="sTitle">Share</h2><button class="x" data-close aria-label="Close">Close</button></header>
+<div class="fmt" id="fmt"><button data-f="post">Post</button><button data-f="story">Story</button><button data-f="link">Wide</button></div>
+<div class="pv"><img id="pv" alt="Preview of the share image"></div>
+<p id="sNote" role="status"></p>
+<div class="acts"><button id="sNative" class="pri" hidden>Share image</button><button id="sSave" class="pri" hidden>Save image</button><button id="sCopy">Copy caption</button></div>
+<textarea id="cap" rows="5" aria-label="Caption"></textarea><p class="nets" id="nets"></p></div></dialog>
+<script type="module" src="app.js"></script>
+</body></html>

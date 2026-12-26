@@ -1,0 +1,54 @@
+# Was Fiction
+
+Tracks when ideas from sci-fi films and series become real: dates, statuses, sources and infographics.
+
+`public/` is the whole site: plain HTML, CSS and JavaScript, with no framework. `public/data/ideas.json` is the only source of data.
+
+## Work on it
+
+Run `npm install`, then `npm start`. Test the data with `npm run check`. Build the site and the share previews with `npm run build -- https://your-site`.
+
+## How a status changes
+
+1. A pull request changes `public/data/ideas.json`, with a date and a source for each change.
+2. The check job tests the data and attaches share images for each changed idea.
+3. The owner reads the pull request, then merges or closes it.
+
+## Statuses
+
+| Status | Meaning |
+| --- | --- |
+| `idea` | Only on screen. |
+| `possible` | Shown to work in a lab, a demo or a trial. |
+| `somewhere` | Real people use it outside a test, in at least one place. |
+| `widespread` | Ordinary. You would not turn your head. |
+
+When a case is in doubt, it keeps the lower status.
+
+## Data format
+
+```json
+{
+  "id": "robotaxi", "case": 8, "name": "A taxi with no driver", "short": "Robotaxi", "icon": "taxi",
+  "seen": [["Total Recall", 1990], ["I, Robot", 2004]],
+  "screen": "What happens in the film.",
+  "today": "What exists now.",
+  "gap": "What is still missing.",
+  "next": "Optional. The event that would change the status.",
+  "log": [
+    ["1990", "idea", "First time on screen."],
+    ["2020-10", "somewhere", "What happened.", "https://source", "2026-12-23"],
+    ["2026-09", "note", "Progress or a setback with the same status.", "https://source"]
+  ]
+}
+```
+
+- `seen` lists each film or episode with the idea. Write episodes as `Black Mirror: Metalhead`. The episode must be in `public/data/shows.json`.
+- An entry can be older than the `idea` entry. The site then says that reality was first.
+- There is no status field. The status is the last status in `log`.
+- Each `log` entry is: date, status or `note`, text, source link, date of the last source check.
+- A link with no check date shows as "source not checked yet" on the site.
+
+## Images
+
+The pictograms are original. The fonts are modified versions of Anybody and Instrument Sans (SIL Open Font License, see `public/fonts`).

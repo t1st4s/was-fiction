@@ -1,0 +1,11 @@
+{
+  "name": "was-fiction",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/validate.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "npx --yes serve public"
+  },
+  "dependencies": { "@napi-rs/canvas": "1.2.1" }
+}
