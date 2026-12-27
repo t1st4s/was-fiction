@@ -21,7 +21,7 @@ Run `npm install`, then `npm start`. Test the data with `npm run check`. Build t
 | `idea` | Only on screen. |
 | `possible` | Shown to work in a lab, a demo or a trial. |
 | `somewhere` | Real people use it outside a test, in at least one place. |
-| `widespread` | Ordinary. You would not turn your head. |
+| `widespread` | Easy for ordinary people to get and use. |
 
 When a case is in doubt, it keeps the lower status.
 

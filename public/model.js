@@ -5,7 +5,7 @@ export const MEANING = {
   idea: 'Only on screen.',
   possible: 'Shown to work in a lab, a demo or a trial.',
   somewhere: 'Real people use it outside a test, in at least one place.',
-  widespread: 'Ordinary. You would not turn your head.',
+  widespread: 'Easy for ordinary people to get and use.',
 };
 const M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const yr = (d) => +d.slice(0, 4);
