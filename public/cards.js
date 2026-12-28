@@ -18,6 +18,8 @@ function fit(g, t, x, y, w, h, font, max, min, lh, color, align = 'left') {
   return L.length * z * lh;
 }
 function line(g, t, x, y, z, font, color, align = 'left') { g.font = `${z}px ${font}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillText(t, x, y); return g.measureText(t).width; }
+// Text size for one line: z, or smaller when the line is wider than w.
+function size(g, t, w, z, font) { g.font = `${z}px ${font}`; return Math.min(z, z * w / g.measureText(t).width); }
 export function icon(g, n, x, y, z, color) {
   const [s, f] = ICONS[n]; g.save(); g.translate(x, y); g.scale(z / 48, z / 48);
   if (s) { g.strokeStyle = color; g.lineWidth = 3; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(s)); }
@@ -117,7 +119,7 @@ export function drawIdea(g, W, H, i, site = '') {
     y += fit(g, i.name, x, y, w, 124, WIDE, 60, 30, 1.04, C.ink) + 16;
     line(g, film(i), x, y + 22, 24, BOLD, C.ink); y += 32; y += fit(g, i.screen, x, y, w, 66, TEXT, 26, 18, 1.22, C.ink) + 12;
     line(g, 'Today', x, y + 22, 24, BOLD, C.ink); y += 32; fit(g, i.today, x, y, w, H - m - 152 - y, TEXT, 26, 17, 1.22, C.ink);
-    ladder(g, i, x, H - m - 142, w, 84); logo(g, x, H - m - 8, 32); if (site) line(g, site, W - m, H - m - 8, 24, BOLD, C.ink, 'right');
+    ladder(g, i, x, H - m - 142, w, 84); const lw = logo(g, x, H - m - 8, 32); if (site) line(g, site, W - m, H - m - 8, size(g, site, w - lw - 20, 24, BOLD), BOLD, C.ink, 'right');
     return;
   }
   const top = H > 1600 ? 210 : m, bot = H - (H > 1600 ? 250 : m), w = W - m * 2; let y = top;
