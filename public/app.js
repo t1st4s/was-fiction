@@ -21,6 +21,10 @@ const F = { q: '', st: '', sort: 'old', t: '', all: false };
 $('st').insertAdjacentHTML('beforeend', ORDER.map((s) => `<option value="${s}">${LABEL[s]}</option>`).join(''));
 const roots = {}; ideas.forEach((i) => new Set(i.seen.map((s) => root(s[0]))).forEach((r) => { roots[r] = (roots[r] || 0) + 1; }));
 const titles = Object.keys(roots).sort((a, b) => roots[b] - roots[a] || a.localeCompare(b));
+// The title search also reads film and episode names: "Metalhead" finds Black Mirror.
+const plain = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const names = Object.fromEntries(titles.map((t) => [t, plain([t, ...ideas.flatMap((i) => i.seen.map((s) => s[0])).filter((s) => root(s) === t)].join(' '))]));
+const found = () => { const q = plain($('tq').value); return q ? titles.filter((t) => names[t].includes(q)).sort((a, b) => plain(b).includes(q) - plain(a).includes(q)) : titles; };
 const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const lastChange = (r) => r.i.log.at(-1)[0], wait = (r) => Math.max(0, (out(r.i) ? yr(out(r.i)) : THIS) - r.y), real = (r) => (out(r.i) ? frac(out(r.i)) : 9999);
 // One row per idea. With a title selected: one row per idea and film or episode of that title.
@@ -93,7 +97,7 @@ function drawTable() {
 }
 function draw() {
   const L = list(), x = $('titles').scrollLeft; waitObs.disconnect();
-  $('titles').innerHTML = `<button data-t="" aria-pressed="${!F.t}">All titles</button>` + titles.map((t) => `<button data-t="${esc(t)}" aria-pressed="${F.t === t}">${esc(t)}</button>`).join(''); $('titles').scrollLeft = x;
+  drawTitles(); $('titles').scrollLeft = x;
   drawRows(); const old = L.filter((r) => r.y < A);
   $('waitBox').innerHTML = `<svg id="wait" role="group" aria-label="Chart of years waited by year on screen"></svg><p class="key">${ORDER.map(tag).join('')}${old.length ? `<span>Too old for this chart: ${old.map((r) => `${esc(r.i.short)} (${r.y}, ${wait(r)} years)`).join(', ')}.</span>` : ''}</p>`;
   waitChart(L); waitObs.observe($('wait')); drawTable();
@@ -101,8 +105,15 @@ function draw() {
 $('view').addEventListener('click', (e) => { if ('more' in e.target.dataset) { F.all = true; drawTable(); } if ('clear' in e.target.dataset) { F.st = $('st').value = ''; pickTitle(''); } });
 $('q').oninput = (e) => { F.q = e.target.value.trim().toLowerCase(); drawTable(); }; $('st').onchange = (e) => { F.st = e.target.value; draw(); }; $('sort').onchange = (e) => { F.sort = e.target.value; draw(); };
 $('titles').onclick = (e) => { if (e.target.dataset.t !== undefined) pickTitle(e.target.dataset.t); };
+function drawTitles() { const L = found(); $('titles').innerHTML = `<button data-t="" aria-pressed="${!F.t}">All titles</button>` + (L.map((t) => `<button data-t="${esc(t)}" aria-pressed="${F.t === t}">${esc(t)}</button>`).join('') || '<p role="status">No film or series with this name yet.</p>'); }
+$('tq').oninput = () => { drawTitles(); $('titles').scrollLeft = 0; };
+$('tq').onkeydown = (e) => { if (e.key !== 'Enter' || e.isComposing || !plain($('tq').value)) return; const t = found()[0]; if (t) { pickTitle(t); $('tq').blur(); } };
 
-function pickTitle(t) { stop(); F.t = t; year = THIS; draw(); go(home()); }
+function pickTitle(t) {
+  stop(); F.t = t; year = THIS; $('tq').value = ''; draw(); go(home());
+  const box = $('titles'), on = box.querySelector('[aria-pressed=true]').getBoundingClientRect(), b = box.getBoundingClientRect();
+  if (on.left < b.left || on.right > b.right) box.scrollLeft += on.left - b.left - (b.width - on.width) / 2;
+}
 const home = () => (F.t ? '#' + slug(F.t) : '#top');
 // Each idea has its own address, /i/<id>/, so that the statistics can count it and Back closes it.
 function go(path, push) { try { history[push ? 'pushState' : 'replaceState'](push ? { idea: true } : null, '', ROOT + path); } catch { /* previews without an address */ } }
