@@ -1,5 +1,5 @@
-// Fill these in when the site is live. Empty values hide the links that need them.
+// Change the site address here when the domain changes. Empty values hide the links that need them.
 export const CFG = {
-  site: '',   // full address, no slash at the end, e.g. https://example.com
-  repo: 'https://github.com/t1st4s/was-fiction',   // GitHub repository address
+  site: 'https://was-fiction.t1st4s.workers.dev',   // full address, no slash at the end
+  repo: 'https://github.com/t1st4s/wasfiction',   // GitHub repository address
 };

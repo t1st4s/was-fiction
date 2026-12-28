@@ -121,7 +121,8 @@ let bornYear = Math.max(1940, Math.min(2020, +store.get('wf-born') || 1990)); $(
 function drawBornList() {
   const { was: w, still } = split(ideas, bornYear);
   $('bornList').innerHTML = w.map((i) => `<li><button data-id="${i.id}">${iconSVG(i.icon)}<b>${esc(i.name)}</b><span class="date">${yr(out(i))}</span></button></li>`).join('');
-  $('bornStill').textContent = 'The red date is the year each one left the screen. Still waiting with you: ' + still.filter((i) => at(i).status === 'idea').map((i) => low(i.short)).join(', ') + '.';
+  const wait = still.filter((i) => at(i).status === 'idea').map((i) => low(i.short)).join(', ');
+  $('bornStill').textContent = `The red date is the year each one left the screen.${wait ? ` Still waiting with you: ${wait}.` : ''}`;
 }
 const setBorn = (v) => { if (v < 1940 || v > 2020 || !v) return; bornYear = v; if (+$('by').value !== v) $('by').value = v; store.set('wf-born', v); drawBornList(); };
 $('by').oninput = (e) => setBorn(+e.target.value); $('bm').onclick = () => setBorn(bornYear - 1); $('bp').onclick = () => setBorn(bornYear + 1);
