@@ -16,9 +16,10 @@
   <p>Pick a film or series, such as Black Mirror. Each bar starts when the idea appeared on screen, and its colour changes when reality catches up.</p></div>
   <ul id="legend" class="legend"></ul>
   <div class="board" id="board">
-    <div class="filters"><div id="titles" class="chips scroll" aria-label="Film or series"></div>
+    <div class="filters"><input id="tq" type="search" placeholder="Find a film, series or episode" aria-label="Find a film, series or episode" autocomplete="off" enterkeyhint="search">
     <select id="st" aria-label="Status"><option value="">Any status</option></select>
-    <select id="sort" aria-label="Sort"><option value="old">Oldest film first</option><option value="new">Latest change first</option><option value="real">First to become real</option><option value="wait">Longest wait first</option></select></div>
+    <select id="sort" aria-label="Sort"><option value="old">Oldest film first</option><option value="new">Latest change first</option><option value="real">First to become real</option><option value="wait">Longest wait first</option></select>
+    <div id="titles" class="chips scroll" aria-label="Film or series"></div></div>
     <div id="map"></div>
     <div class="stick"><div class="dial"><button id="run">Play</button><input id="year" type="range" min="1960" aria-label="Year"><output id="yearOut" for="year"></output></div>
     <p id="event" class="event"></p><div id="axis" class="axis"></div></div>
