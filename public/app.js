@@ -3,6 +3,7 @@ import { iconSVG } from './icons.js';
 import { ORDER, LABEL, MEANING, at, yr, niceDate, frac, born, out, early, isHit, stampWords, ideaCaption, low, root, deal, linesHit } from './model.js';
 import { SIZES, drawIdea, drawBingo, drawBorn, drawTimeline, drawMap, bands, BANDS, HEAD, span, split, NOW } from './cards.js';
 const $ = (i) => document.getElementById(i), esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const ROOT = new URL('.', document.baseURI).href;   // site address, read before an idea changes it
 const THIS = NOW, ideas = await (await fetch('data/ideas.json')).json(), SHOWS = await (await fetch('data/shows.json')).json(), by = Object.fromEntries(ideas.map((i) => [i.id, i]));
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 const link = (u) => (/^https:\/\//.test(u || '') ? u : ''), tag = (s) => `<span class="tag s-${s}">${LABEL[s]}</span>`;
@@ -101,8 +102,11 @@ $('view').addEventListener('click', (e) => { if ('more' in e.target.dataset) { F
 $('q').oninput = (e) => { F.q = e.target.value.trim().toLowerCase(); drawTable(); }; $('st').onchange = (e) => { F.st = e.target.value; draw(); }; $('sort').onchange = (e) => { F.sort = e.target.value; draw(); };
 $('titles').onclick = (e) => { if (e.target.dataset.t !== undefined) pickTitle(e.target.dataset.t); };
 
-function pickTitle(t) { stop(); F.t = t; year = THIS; draw(); history.replaceState(null, '', home()); }
+function pickTitle(t) { stop(); F.t = t; year = THIS; draw(); go(home()); }
 const home = () => (F.t ? '#' + slug(F.t) : '#top');
+// Each idea has its own address, /i/<id>/, so that the statistics can count it and Back closes it.
+function go(path, push) { try { history[push ? 'pushState' : 'replaceState'](push ? { idea: true } : null, '', ROOT + path); } catch { /* previews without an address */ } }
+const ideaAt = () => { const m = location.href.startsWith(ROOT) && /^i\/([\w-]+)\/?(?:index\.html)?(?:[?#]|$)/.exec(location.href.slice(ROOT.length)); return m && by[m[1]] ? m[1] : ''; };
 $('rows').addEventListener('click', (e) => { if (e.target.dataset.t) { pickTitle(e.target.dataset.t); $('board').scrollIntoView(); } });
 $('map').addEventListener('click', (e) => { if ('map' in e.target.dataset) { stop(); share({ k: 'map' }); } });
 
@@ -113,7 +117,7 @@ function drawCard() {
   $('grid').innerHTML = cells.map((i, k) => { const w = win.has(k) ? ' win' : ''; if (!i) return `<div class="here${w}"><b>${THIS}</b>You are here</div>`; const s = at(i).status, h = isHit(s); return `<button class="cell s-${s}${/\S{10}/.test(i.short) ? ' long' : ''}${h ? ' hit' : ''}${w}" data-id="${i.id}">${h ? `<span class="date">${yr(out(i))}</span>` : ''}${iconSVG(i.icon)}<em>${esc(i.short)}</em><small>${LABEL[s]}</small></button>`; }).join('');
   document.querySelectorAll('.letters i').forEach((c, k) => c.classList.toggle('win', hit.some((l) => l.every((x) => x % 5 === k))));
 }
-function setCard(k, push) { n = k; cells = deal(ideas, n); drawCard(); if (push) history.replaceState(null, '', `#card-${n}`); }
+function setCard(k, push) { n = k; cells = deal(ideas, n); drawCard(); if (push) go(`#card-${n}`); }
 $('deal').onclick = () => setCard(2 + Math.floor(Math.random() * 9998), true);
 
 /* born */
@@ -134,9 +138,10 @@ function openFile(id, push = true) {
   <div class="fbody"><div class="three"><p><b>On screen</b>${esc(i.screen)}</p><p><b>Today</b>${esc(i.today)}</p><p><b>Still missing</b>${esc(i.gap)}</p></div>
   <div class="acts"><button class="pri" data-share="${i.id}">Share these dates</button></div>
   <ol class="hist">${i.log.slice().reverse().map((l) => `<li><time>${niceDate(l[0]).replace(/^([a-z]{3})[a-z]*/i, '$1')}</time>${l[1] === 'note' ? '<em>Update</em>' : tag(l[1])}<div>${esc(l[2])}${link(l[3]) ? `<small><a href="${esc(l[3])}" target="_blank" rel="noopener">${esc(new URL(l[3]).hostname.replace('www.', ''))}</a>${l[4] ? `, checked ${niceDate(l[4])}` : ', source not checked yet'}</small>` : l[1] === 'idea' ? '' : '<small>No source on file yet</small>'}</div></li>`).join('')}</ol></div>`;
-  if (!$('file').open) $('file').showModal(); $('file').scrollTop = 0; if (push) history.replaceState(null, '', '#' + id);
+  if (!$('file').open) $('file').showModal(); $('file').scrollTop = 0; if (push) go(`i/${id}/`, true);
 }
-$('file').onclose = () => { if (by[location.hash.slice(1)]) history.replaceState(null, '', home()); };
+$('file').onclose = () => { document.title = 'Was Fiction'; if (!ideaAt()) return; if (history.state?.idea) history.back(); else go(home()); };
+addEventListener('popstate', () => { const id = ideaAt(); if (id) openFile(id, false); else if ($('file').open) document.querySelectorAll('dialog[open]').forEach((d) => d.close()); });
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-id],[data-share],[data-close]'); if (e.target.nodeName === 'DIALOG') return e.target.close(); if (!t) return; if ('close' in t.dataset) t.closest('dialog').close(); else if (t.dataset.share) share({ k: 'idea', i: by[t.dataset.share] }); else openFile(t.dataset.id); });
 document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g.p')) { e.preventDefault(); openFile(e.target.dataset.id); } });
 
@@ -172,7 +177,9 @@ $('sSave').onclick = async () => { if (!blob) return; const f = file(); try { if
 $('sCopy').onclick = () => navigator.clipboard.writeText($('cap').value).then(() => note('Caption copied.'), () => { $('cap').select(); note('Caption selected. Copy it from the box.'); });
 
 /* start */
-function route() { const h = location.hash.slice(1), c = /^card-(\d{1,5})$/.exec(h); if (c) { setCard(Math.max(1, +c[1])); $('bingo').open = true; $('bingo').scrollIntoView(); } else if (by[h]) openFile(h, false); else { const t = titles.find((x) => slug(x) === h); if (t && t !== F.t) pickTitle(t); } }
+function route() { const p = ideaAt(); if (p) return openFile(p, false); const h = location.hash.slice(1), c = /^card-(\d{1,5})$/.exec(h); if (c) { setCard(Math.max(1, +c[1])); $('bingo').open = true; $('bingo').scrollIntoView(); } else if (by[h]) { go(`i/${h}/`); openFile(h, false); } else { const t = titles.find((x) => slug(x) === h); if (t && t !== F.t) pickTitle(t); } }
 const last = ideas.flatMap((i) => i.log.map((l) => l[4] || '')).sort().at(-1);
 $('asof').innerHTML = `Last source check: ${niceDate(last)}.${CFG.repo ? ` <a href="${esc(CFG.repo)}">Suggest a change on GitHub</a>` : ''}`;
+const contact = CFG.mail ? [`mailto:${CFG.mail}`, CFG.mail] : CFG.repo ? [`${CFG.repo}/issues`, 'write to us on GitHub'] : null;
+if (contact) $('ask').innerHTML = ` Questions about your data: <a href="${esc(contact[0])}">${esc(contact[1])}</a>.`;
 draw(); drawCard(); drawBornList(); route(); addEventListener('hashchange', route); document.fonts.ready.then(() => waitChart(list()));
