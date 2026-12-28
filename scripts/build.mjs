@@ -14,14 +14,17 @@ const D = 'dist'; rmSync(D, { recursive: true, force: true }); cpSync('public', 
 const png = (file, [w, h], draw) => { const c = createCanvas(w, h); draw(c.getContext('2d'), w, h); writeFileSync(file, c.toBuffer('image/png')); };
 const og = (title, text, url, img) => `<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(text)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`;
 png(`${D}/card.png`, SIZES.link, (g, w, h) => drawTimeline(g, w, h, ideas.map((i) => ({ i, t: i.seen[0][0], y: born(i) })), { pick: true, site: show }));
-writeFileSync(`${D}/index.html`, readFileSync('public/index.html', 'utf8').replace('<!--og-->', og('Was Fiction', 'The dates when ideas from sci-fi films and series became real.', site + '/', site + '/card.png')));
+const home = readFileSync('public/index.html', 'utf8');
+writeFileSync(`${D}/index.html`, home.replace('<!--og-->', og('Was Fiction', 'The dates when ideas from sci-fi films and series became real.', site + '/', site + '/card.png')));
 if (site) writeFileSync(`${D}/config.js`, readFileSync('public/config.js', 'utf8').replace(/site: '[^']*'/, `site: '${site}'`));
 for (const i of ideas) {
   const dir = `${D}/i/${i.id}`, s = at(i), t = early(i) ? `${i.name}: reality was first, in ${yr(out(i))}` : isHit(s.status) ? `${i.name}: was fiction until ${yr(out(i))}` : s.status === 'possible' ? `${i.name}: possible since ${yr(s.date)}` : `${i.name}: still fiction`;
   mkdirSync(dir, { recursive: true });
   png(`${dir}/card.png`, SIZES.link, (g, w, h) => drawIdea(g, w, h, i, show));
   if (process.argv.includes('--posts')) for (const f of ['post', 'story']) png(`${dir}/${f}.png`, SIZES[f], (g, w, h) => drawIdea(g, w, h, i, show));
-  writeFileSync(`${dir}/index.html`, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(t)}</title><meta name="description" content="${esc(i.today)}">${og(t, i.today, `${site}/i/${i.id}/`, `${site}/i/${i.id}/card.png`)}<meta http-equiv="refresh" content="0;url=../../#${i.id}"></head><body><p>${esc(i.today)}</p><p><a href="../../#${i.id}">Open this case</a></p></body></html>`);
+  // The full site at the address of the idea: app.js reads the address and opens the idea.
+  writeFileSync(`${dir}/index.html`, home.replace('<meta charset="utf-8">', () => '<meta charset="utf-8"><base href="../../">').replace(/<title>.*?<\/title>/, () => `<title>${esc(t)}</title>`).replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${esc(i.today)}">`)
+    .replace('<!--og-->', () => og(t, i.today, `${site}/i/${i.id}/`, `${site}/i/${i.id}/card.png`)).replace('<main id="top">', () => `<main id="top"><noscript><p>${esc(t)}. ${esc(i.today)}</p></noscript>`));
 }
 // One page per film or series with three ideas or more, with the "how much is real" picture.
 const shows = JSON.parse(readFileSync('public/data/shows.json', 'utf8')), slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), pages = [];
