@@ -12,7 +12,7 @@ $('ladder').innerHTML = ORDER.map((s) => `<li class="s-${s}"><h3>${LABEL[s]}</h3
 
 /* news */
 const entries = ideas.flatMap((i) => i.log.filter((l) => l[1] !== 'idea').map((l) => ({ i, l }))).sort((a, b) => b.l[0].localeCompare(a.l[0]));
-$('latest').innerHTML = entries.slice(0, 6).map(({ i, l }) => `<li><button data-id="${i.id}"><time>${niceDate(l[0]).replace(/^(\w{3})\w*/, '$1')}</time><span><b>${esc(i.name)}</b>${esc(l[2])}</span></button></li>`).join('');
+$('latest').innerHTML = entries.slice(0, 6).map(({ i, l }) => `<li><button data-id="${i.id}"><time>${niceDate(l[0]).replace(/^([a-z]{3})[a-z]*/i, '$1')}</time><span><b>${esc(i.name)}</b>${esc(l[2])}</span></button></li>`).join('');
 $('watch').innerHTML = ideas.filter((i) => i.next).slice(0, 5).map((i) => `<li><button data-id="${i.id}">${iconSVG(i.icon)}<span><b>${esc(i.name)}</b>${esc(i.next)}</span></button></li>`).join('');
 
 /* filters: they apply to the timeline, the chart and the table */
@@ -133,7 +133,7 @@ function openFile(id, push = true) {
   $('fileBody').innerHTML = `<div class="fhead"><div class="fpic s-${s}">${iconSVG(i.icon)}<span class="fst ${tone}">${a}<br>${b}</span></div><div class="finfo"><div class="fbar"><span>Case ${String(i.case).padStart(3, '0')}</span><button class="x" data-close>Close</button></div><h2 id="fTitle">${esc(i.name)}</h2><p>${tag(s)}</p><p class="seen">On screen in ${i.seen.map((x) => `${esc(x[0])} (${+x[1]})`).join(', ')}</p></div></div>
   <div class="fbody"><div class="three"><p><b>On screen</b>${esc(i.screen)}</p><p><b>Today</b>${esc(i.today)}</p><p><b>Still missing</b>${esc(i.gap)}</p></div>
   <div class="acts"><button class="pri" data-share="${i.id}">Share these dates</button></div>
-  <ol class="hist">${i.log.slice().reverse().map((l) => `<li><time>${niceDate(l[0]).replace(/^(\w{3})\w*/, '$1')}</time>${l[1] === 'note' ? '<em>Update</em>' : tag(l[1])}<div>${esc(l[2])}${link(l[3]) ? `<small><a href="${esc(l[3])}" target="_blank" rel="noopener">${esc(new URL(l[3]).hostname.replace('www.', ''))}</a>${l[4] ? `, checked ${niceDate(l[4])}` : ', source not checked yet'}</small>` : l[1] === 'idea' ? '' : '<small>No source on file yet</small>'}</div></li>`).join('')}</ol></div>`;
+  <ol class="hist">${i.log.slice().reverse().map((l) => `<li><time>${niceDate(l[0]).replace(/^([a-z]{3})[a-z]*/i, '$1')}</time>${l[1] === 'note' ? '<em>Update</em>' : tag(l[1])}<div>${esc(l[2])}${link(l[3]) ? `<small><a href="${esc(l[3])}" target="_blank" rel="noopener">${esc(new URL(l[3]).hostname.replace('www.', ''))}</a>${l[4] ? `, checked ${niceDate(l[4])}` : ', source not checked yet'}</small>` : l[1] === 'idea' ? '' : '<small>No source on file yet</small>'}</div></li>`).join('')}</ol></div>`;
   if (!$('file').open) $('file').showModal(); $('file').scrollTop = 0; if (push) history.replaceState(null, '', '#' + id);
 }
 $('file').onclose = () => { if (by[location.hash.slice(1)]) history.replaceState(null, '', home()); };
