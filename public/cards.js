@@ -114,6 +114,37 @@ export function drawMap(g, W, H, rows, { year = NOW, title = '', site = '' } = {
   }
   if (site) line(g, site, m, tall ? H - 250 : H - m, land ? 22 : 32, BOLD, C.ink);
 }
+// One dot for each status, at the date that the idea got it. Dots of the same period stand on each other.
+// Narrow charts group two or five years in one column. Dates before 1960 share the first column.
+export function changes(ideas, W, min = 9) {
+  const E = ideas.flatMap((i) => i.log.filter((l) => l[1] !== 'note').map((l) => ({ i, s: l[1], d: l[0], y: yr(l[0]) })));
+  const first = Math.max(1960, Math.min(NOW - 12, ...E.map((e) => e.y))), old = E.some((e) => e.y < first) ? 3 : 0, cols = (b) => Math.ceil((NOW + 1 - first) / b);
+  const bin = [1, 2, 5].find((b) => W / (cols(b) + old) >= min) || 5, n = cols(bin), from = NOW + 1 - n * bin, cw = W / (n + old), S = {};
+  E.sort((a, b) => ORDER.indexOf(a.s) - ORDER.indexOf(b.s) || a.d.localeCompare(b.d)).forEach((e) => { const c = e.y < from ? -1 : Math.floor((e.y - from) / bin); e.x = c < 0 ? cw : (old + c + 0.5) * cw; e.k = S[c] = (S[c] || 0) + 1; });
+  const gap = NOW - from > 40 ? (W < 500 ? 20 : 10) : NOW - from > 18 ? 5 : 2, ticks = []; for (let v = Math.ceil(from / gap) * gap; v <= NOW; v += gap) ticks.push([v, (old + Math.floor((v - from) / bin) + 0.5) * cw]);
+  const max = Math.max(1, ...Object.values(S)), up = max > 10 ? 5 : max > 5 ? 2 : 1, counts = []; for (let v = up; v <= max; v += up) counts.push(v);
+  return { dots: E, bin, cw, max, ticks, counts, old: !!old };
+}
+export const perBin = (b) => `Status changes ${b > 1 ? `per ${b} years` : 'per year'}`;
+// The dots of one idea, from the first date to the last.
+export const path = (dots, id) => dots.filter((e) => e.i.id === id).sort((a, b) => a.i.log.findIndex((l) => l[1] === a.s) - b.i.log.findIndex((l) => l[1] === b.s));
+export function drawChanges(g, W, H, ideas, { pick = '', title = '', site = '' } = {}) {
+  const land = W > H, tall = H > 1600, m = Math.round(Math.min(W, H) * 0.05), top = tall ? 210 : m, bot = tall ? H - 250 : H - m, w = W - m * 2, i = ideas.find((x) => x.id === pick);
+  g.fillStyle = C.yellow; g.fillRect(0, 0, W, H); const z = land ? 30 : 44; logo(g, m, top + z * 0.9, z); if (site) line(g, site, W - m, top + z * 0.9, land ? 22 : 32, BOLD, C.ink, 'right');
+  let y = top + z * 1.5; y += fit(g, i ? i.name : `${title ? title + ': every' : 'Every'} step from fiction to real life`, m, y, w, land ? 56 : 170, WIDE, land ? 48 : 78, 26, 1.05, C.ink) + (land ? 8 : 16);
+  if (i) { const t = firstSeen(i), f = size(g, t, w, land ? 24 : 36, BOLD); line(g, t, m, y + f * 0.9, f, BOLD, C.ink); y += f * 1.5; }
+  const kh = land ? (i ? 84 : 34) : i ? 132 : 56, end = bot - kh - (land ? 12 : 22);
+  if (i) ladder(g, i, m, bot - kh, w, kh); else ORDER.forEach((s, k) => { const kw = w / 4; box(g, m + k * kw, bot - kh, kw + (k < 3 ? 4 : 0), kh, C[s], 4); line(g, LABEL[s], m + (k + 0.5) * kw, bot - kh * 0.32, kh * 0.5, BOLD, on(s), 'center'); });
+  box(g, m, y, w, end - y, C.paper, 5);
+  const f = land ? 20 : 28, l = m + f * 2.2, r = W - m - f, base = end - f * 2, D = changes(ideas, r - l, land ? 12 : 18), dy = (base - y - f * 2.6) / D.max, rad = Math.min(D.cw, dy) / 2 - 1.5, X = (e) => l + e.x, Y = (e) => base - (e.k - 0.5) * dy;
+  line(g, perBin(D.bin), m + f * 0.8, y + f * 1.5, f, NARROW, C.ink);
+  D.counts.forEach((v) => { const Q = base - (v - 0.5) * dy; g.fillStyle = '#DDD9CC'; g.fillRect(l, Q - 1, r - l, 2); line(g, String(v), l - f * 0.4, Q + f * 0.35, f, NARROW, C.ink, 'right'); });
+  g.fillStyle = C.ink; g.fillRect(l, base, r - l, 4); let free = l; if (D.old) free += line(g, 'Earlier', l, base + f * 1.35, f, NARROW, C.ink) + f * 0.5;
+  D.ticks.forEach(([v, x]) => { g.font = `${f}px ${NARROW}`; const q = g.measureText(String(v)).width / 2; if (l + x - q < free || l + x + q > W - m - 8) return; line(g, String(v), l + x, base + f * 1.35, f, NARROW, C.ink, 'center'); });
+  const dot = (e, R) => { g.beginPath(); g.arc(X(e), Y(e), R, 0, 7); g.fillStyle = C[e.s]; g.fill(); g.strokeStyle = C.ink; g.lineWidth = Math.max(2, R * 0.2); g.stroke(); };
+  const P = i ? path(D.dots, i.id) : []; g.globalAlpha = i ? 0.2 : 1; D.dots.forEach((e) => { if (!P.includes(e)) dot(e, rad); }); g.globalAlpha = 1;
+  if (P.length) { g.beginPath(); P.forEach((e) => g.lineTo(X(e), Y(e))); g.strokeStyle = C.red; g.lineWidth = land ? 5 : 7; g.lineJoin = 'round'; g.stroke(); P.forEach((e) => dot(e, Math.max(rad * 1.35, land ? 10 : 14))); }
+}
 const fr = (d) => { const [a, b] = d.split('-'); return +a + (b ? (b - 1) / 12 : 0); };
 // f is the film or episode to show: its place in "seen". The dates belong to the idea, so a later film also names the first one.
 export function drawIdea(g, W, H, i, site = '', f = 0) {

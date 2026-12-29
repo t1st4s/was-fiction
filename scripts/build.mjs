@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { createCanvas, GlobalFonts, Path2D } from '@napi-rs/canvas';
 globalThis.Path2D = Path2D;
-const { drawIdea, drawTimeline, drawMap, useCanvas, SIZES } = await import('../public/cards.js');
+const { drawIdea, drawTimeline, drawMap, drawChanges, useCanvas, SIZES } = await import('../public/cards.js');
 const { at, out, early, yr, isHit, born, root, slug, scene, ideaPath } = await import('../public/model.js');
 const { CFG } = await import('../public/config.js');
 for (const [f, n] of [['wf-wide', 'WF Wide'], ['wf-narrow', 'WF Narrow'], ['wf-text', 'WF Text'], ['wf-text-bold', 'WF Text Bold']]) GlobalFonts.registerFromPath(`public/fonts/${f}.woff2`, n);
@@ -26,6 +26,12 @@ for (const i of ideas) for (const f of i.seen.keys()) {
   // The full site at the address of the idea: app.js reads the address and opens the idea.
   writeFileSync(`${dir}/index.html`, home.replace('<meta charset="utf-8">', () => `<meta charset="utf-8"><base href="${f ? '../../../' : '../../'}">${f && site ? `<link rel="canonical" href="${site}/${ideaPath(i)}">` : ''}`).replace(/<title>.*?<\/title>/, () => `<title>${esc(t)}</title>`).replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${esc(about)}">`)
     .replace('<!--og-->', () => og(t, about, `${site}/${path}`, `${site}/${path}card.png`)).replace('<main id="top">', () => `<main id="top"><noscript><p>${esc(t)}. ${esc(about)}</p></noscript>`));
+}
+// The chart with one idea marked: a card for shared links, then the chart itself.
+for (const i of ideas) {
+  const dir = `${D}/c/${i.id}`, q = `${i.name}: from fiction to real life`, x = `Each status change of this idea, by year. ${i.today}`; mkdirSync(dir, { recursive: true });
+  png(`${dir}/card.png`, SIZES.link, (g, w, h) => drawChanges(g, w, h, ideas, { pick: i.id, site: show }));
+  writeFileSync(`${dir}/index.html`, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(q)}</title>${site ? `<link rel="canonical" href="${site}/${ideaPath(i)}">` : ''}<meta name="description" content="${esc(x)}">${og(q, x, `${site}/c/${i.id}/`, `${site}/c/${i.id}/card.png`)}<meta http-equiv="refresh" content="0;url=../../#chart-${i.id}"></head><body><p><a href="../../#chart-${i.id}">${esc(q)}</a></p></body></html>`);
 }
 // One page per film or series with three ideas or more, with the "how much is real" picture.
 const shows = JSON.parse(readFileSync('public/data/shows.json', 'utf8')), pages = [];
