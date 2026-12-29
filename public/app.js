@@ -1,7 +1,7 @@
 import { CFG } from './config.js';
 import { iconSVG } from './icons.js';
 import { ORDER, LABEL, MEANING, at, yr, niceDate, frac, born, out, early, isHit, stampWords, ideaCaption, low, root, deal, linesHit, slug, scene, ideaPath } from './model.js';
-import { SIZES, drawIdea, drawBingo, drawBorn, drawTimeline, drawMap, bands, BANDS, HEAD, span, split, NOW } from './cards.js';
+import { SIZES, drawIdea, drawBingo, drawBorn, drawTimeline, drawMap, drawChanges, changes, perBin, path, bands, BANDS, HEAD, span, split, NOW } from './cards.js';
 const $ = (i) => document.getElementById(i), esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const ROOT = new URL('.', document.baseURI).href;   // site address, read before an idea changes it
 const THIS = NOW, ideas = await (await fetch('data/ideas.json')).json(), SHOWS = await (await fetch('data/shows.json')).json(), by = Object.fromEntries(ideas.map((i) => [i.id, i]));
@@ -9,6 +9,7 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch { return 
 const link = (u) => (/^https:\/\//.test(u || '') ? u : ''), tag = (s) => `<span class="tag s-${s}">${LABEL[s]}</span>`;
 
 $('legend').innerHTML = ORDER.map((s) => `<li>${tag(s)}<span>${MEANING[s]}</span></li>`).join('');
+$('dotKey').innerHTML = ORDER.map(tag).join('');
 $('ladder').innerHTML = ORDER.map((s) => `<li class="s-${s}"><h3>${LABEL[s]}</h3>${MEANING[s]}</li>`).join('');
 
 /* news */
@@ -73,33 +74,49 @@ $('run').onclick = () => { if (timer) return stop(); setYear(year >= THIS ? A : 
 function table(L) {
   return `<table><thead><tr><th>Idea</th><th class="num">On screen</th><th>Status</th><th class="num">Since</th><th class="num">Wait</th></tr></thead><tbody>${L.map((r) => { const i = r.i, s = at(i); return `<tr><td><button data-id="${i.id}">${esc(i.name)}</button><small>${esc(r.show ? r.show + ': ' + r.t : r.t)}</small></td><td class="num">${r.y}</td><td>${tag(s.status)}</td><td class="num">${yr(s.date)}</td><td class="num">${early(i) ? 0 : wait(r)}${out(i) ? '' : '+'}</td></tr>`; }).join('')}</tbody></table><p class="note">Wait: years from the screen to the first real use. A plus sign means that it still waits. Zero means the same year, or that reality was first.</p>`;
 }
-function waitChart(L) {
-  const el = $('wait'); if (!el) return; const W = el.clientWidth, H = el.clientHeight, m = { l: 34, r: 12, t: 26, b: 40 }, x0 = A, x1 = THIS + 1, yM = (THIS - A) * 1.04, sx = THIS - A > 40 ? 10 : 5, sy = THIS - A > 40 ? 10 : 5;
-  const X = (v) => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = (v) => H - m.b - v / yM * (H - m.t - m.b), small = W < 600, r = small ? 6 : 8;
-  let o = ''; for (let v = 0; v <= yM; v += sy) o += `<path d="M${m.l} ${Y(v)}H${W - m.r}" stroke="${v ? '#ddd9cc' : '#15130C'}" stroke-width="${v ? 1 : 3}"/><text x="${m.l - 7}" y="${Y(v) + 5}" text-anchor="end">${v}</text>`;
-  for (let v = Math.ceil(x0 / sx) * sx; v <= THIS; v += small && sx === 10 ? 20 : sx) o += `<text x="${X(v)}" y="${H - m.b + 20}" text-anchor="${v === x0 ? 'start' : 'middle'}">${v}</text>`;
-  o += `<text x="${W - m.r}" y="${H - 4}" text-anchor="end">Year on screen</text><text x="0" y="14">Years of waiting</text><path d="M${X(x0)} ${Y(THIS - x0)}L${X(THIS)} ${Y(0)}" stroke="#D9182B" stroke-width="3"/>`;
-  const P = L.filter((r) => r.y >= x0).map((r) => ({ r, i: r.i, x: X(r.y), y: Y(wait(r)) })), seen = {};
-  P.sort((a, b) => a.y - b.y).forEach((p) => { const k = Math.round(p.x) + ':' + Math.round(p.y), G = (seen[k] = seen[k] || []); p.x += G.length * (r * 2 + 3); G.push(p); });
-  Object.values(seen).forEach((G) => { G.at(-1).name = [...new Set(G.map((p) => p.i.short))].join(', '); });
-  const B = P.map((p) => [p.x - r, p.y - r, p.x + r, p.y + r]), font = small ? 13 : 15; const line = (x) => Y(THIS - (x0 + (x - m.l) / (W - m.l - m.r) * (x1 - x0)));
-  const c = document.createElement('canvas').getContext('2d'); c.font = `${font}px "WF Narrow"`;
-  const hits = (b) => b[0] < m.l || b[2] > W || b[1] < 18 || b[3] > H - m.b || B.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) || [0, .2, .4, .6, .8, 1].map((k) => b[0] + k * (b[2] - b[0])).some((x) => line(x) > b[1] - 1 && line(x) < b[3] + 1);
-  P.forEach((p) => { if (!p.name) return; const w = c.measureText(p.name).width, g = r + 4; for (const [dx, dy, a] of [[g, 5, 'start'], [-g, 5, 'end'], [g, -9, 'start'], [-g, 19, 'end'], [0, -g - 2, 'middle'], [0, g + 11, 'middle'], [g, 17, 'start'], [-g, 28, 'end']]) { const l = p.x + dx - (a === 'end' ? w : a === 'middle' ? w / 2 : 0), b = [l - 2, p.y + dy - font + 2, l + w + 2, p.y + dy + 4]; if (!hits(b)) { B.push(b); p.t = `<text class="lb" style="font-size:${font}px" x="${p.x + dx}" y="${p.y + dy}" text-anchor="${a}">${esc(p.name)}</text>`; break; } } });
-  o += P.map((p) => { const s = at(p.i).status; return `<g class="p" tabindex="0" role="button" data-id="${p.i.id}" aria-label="${esc(p.i.name)}, ${wait(p.r)} years"><title>${esc(p.i.name)}: ${wait(p.r)} years${out(p.i) ? '' : ' and counting'}</title><circle cx="${p.x}" cy="${p.y}" r="${r + 9}" fill="transparent" stroke="none"/><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${{ idea: '#fff', possible: '#ADA6FA', somewhere: '#6F62EE', widespread: '#2416B8' }[s]}" stroke="#15130C" stroke-width="2"/>${p.t || ''}</g>`; }).join('');
-  el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.innerHTML = o;
+/* chart of status changes: point at a dot to see all the dots of its idea, click to keep them */
+let pin = '', lit = '', D = null, cur = 0, chartW = 0;
+function drawChart() {
+  const el = $('dots'), W = el.clientWidth; if (!W) return; chartW = W;
+  const m = { l: 30, r: 6, t: 34, b: 30 }; D = changes([...new Set(list().map((r) => r.i))], W - m.l - m.r);
+  const dy = Math.max(Math.min(30, 330 / D.max), 14), H = m.t + m.b + Math.max(D.max * dy, 120), base = H - m.b, r = Math.min(D.cw, dy) / 2 - 1, R = Math.min(r, 9);
+  D.dots.forEach((e) => { e.X = m.l + e.x; e.Y = base - (e.k - 0.5) * dy; }); D.R = R; cur = Math.max(0, Math.min(cur, D.dots.length - 1));
+  let o = `<text x="0" y="14">${perBin(D.bin)}</text>` + D.counts.map((v) => { const y = base - (v - 0.5) * dy; return `<path d="M${m.l} ${y}H${W - m.r}" stroke="#ddd9cc"/><text x="${m.l - 8}" y="${y + 5}" text-anchor="end">${v}</text>`; }).join('');
+  o += `<path d="M${m.l} ${base}H${W - m.r}" stroke="#15130C" stroke-width="3"/>${D.old ? `<text x="${m.l}" y="${base + 20}">Earlier</text>` : ''}`;
+  o += D.ticks.filter(([, x]) => (!D.old || x > 72) && x < W - m.l - m.r - 14).map(([v, x]) => `<text x="${m.l + x}" y="${base + 20}" text-anchor="middle">${v}</text>`).join('');
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.style.height = H + 'px';
+  el.innerHTML = o + `<g class="all">${D.dots.map((e) => `<circle class="d-${e.s}" cx="${e.X}" cy="${e.Y}" r="${R}"/>`).join('')}</g><g id="lit"></g>`;
+  light(pin);
 }
-const waitObs = new ResizeObserver(() => waitChart(list()));
+function light(id) {
+  lit = id; const P = id && D ? path(D.dots, id) : [], i = by[id]; $('dots').classList.toggle('on', P.length > 0);
+  $('lit').innerHTML = P.length ? `<path d="M${P.map((e) => `${e.X} ${e.Y}`).join('L')}"/>${P.map((e) => `<circle class="d-${e.s}" cx="${e.X}" cy="${e.Y}" r="${Math.max(D.R * 1.35, 7)}"/>`).join('')}` : '';
+  $('steps').innerHTML = P.length ? `<p><b>${esc(i.name)}</b></p><ol>${P.map((e) => `<li>${tag(e.s)} ${niceDate(e.d).replace(/^(\d+ )?([a-z]{3})[a-z]*/i, '$1$2')}</li>`).join('')}</ol>${pin === id ? `<p><button class="text" data-id="${id}">Read the full history</button> <button class="text" data-unpin>Show all ideas</button></p>` : ''}` : '<p>Point at a dot to follow one idea. Click or tap it to keep it, then share the chart.</p>';
+}
+function setPin(id) { pin = id; light(id); go(id ? `#chart-${id}` : home()); }
+function near(e) {
+  const b = $('dots').getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, d = Math.max(D.R + 5, e.pointerType === 'mouse' ? 12 : 24);
+  D.dots.forEach((p) => { const q = Math.hypot(p.X - x, p.Y - y); if (q < d) { d = q; best = p; } }); return best;
+}
+$('dots').addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !D) return; const p = near(e), id = p ? p.i.id : pin; $('dots').style.cursor = p ? 'pointer' : ''; if (id !== lit) light(id); });
+$('dots').addEventListener('pointerleave', () => { if (lit !== pin) light(pin); });
+$('dots').addEventListener('click', (e) => { if (!D) return; const p = near(e); if (p) cur = D.dots.indexOf(p); setPin(p && p.i.id !== pin ? p.i.id : ''); });
+// Keyboard: the arrows go from dot to dot in time order, Enter keeps the idea, Escape shows all.
+$('dots').addEventListener('keydown', (e) => {
+  if (!D?.dots.length) return; const T = D.dots.slice().sort((a, b) => a.d.localeCompare(b.d)), k = T.indexOf(D.dots[cur]), v = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  if (v) { const p = T[lit ? (k + v + T.length) % T.length : k]; cur = D.dots.indexOf(p); light(p.i.id); } else if (e.key === 'Enter' || e.key === ' ') setPin(lit === pin ? '' : lit); else if (e.key === 'Escape') setPin(''); else return; e.preventDefault();
+});
+$('dots').addEventListener('blur', () => { if (lit !== pin) light(pin); });
+$('steps').addEventListener('click', (e) => { if ('unpin' in e.target.dataset) setPin(''); });
+new ResizeObserver(() => { if ($('dots').clientWidth !== chartW) drawChart(); }).observe($('dots'));
 function drawTable() {
   let L = list().filter(({ i }) => !F.q || (i.name + ' ' + i.short + ' ' + i.seen.map((s) => s[0]).join(' ')).toLowerCase().includes(F.q)); const total = L.length; if (!F.all) L = L.slice(0, 15);
   $('view').innerHTML = (F.t || F.st ? `<p class="note">Filter: ${esc([F.t, LABEL[F.st]].filter(Boolean).join(', '))}. <button class="text" data-clear>Show all ideas</button></p>` : '') + (L.length ? table(L) : '<p class="empty">No idea matches. Try another word.</p>') + (L.length < total ? `<p class="more"><button data-more>Show all ${total} ideas</button></p>` : '');
 }
 function draw() {
-  const L = list(), x = $('titles').scrollLeft; waitObs.disconnect();
-  drawTitles(); $('titles').scrollLeft = x;
-  drawRows(); const old = L.filter((r) => r.y < A);
-  $('waitBox').innerHTML = `<svg id="wait" role="group" aria-label="Chart of years waited by year on screen"></svg><p class="key">${ORDER.map(tag).join('')}${old.length ? `<span>Too old for this chart: ${old.map((r) => `${esc(r.i.short)} (${r.y}, ${wait(r)} years)`).join(', ')}.</span>` : ''}</p>`;
-  waitChart(L); waitObs.observe($('wait')); drawTable();
+  const x = $('titles').scrollLeft; drawTitles(); $('titles').scrollLeft = x;
+  if (pin && !list().some((r) => r.i.id === pin)) { pin = ''; if (/^#chart-/.test(location.hash)) go(home()); }
+  drawRows(); drawChart(); drawTable();
 }
 $('view').addEventListener('click', (e) => { if ('more' in e.target.dataset) { F.all = true; drawTable(); } if ('clear' in e.target.dataset) { F.st = $('st').value = ''; pickTitle(''); } });
 $('q').oninput = (e) => { F.q = e.target.value.trim().toLowerCase(); drawTable(); }; $('st').onchange = (e) => { F.st = e.target.value; draw(); }; $('sort').onchange = (e) => { F.sort = e.target.value; draw(); };
@@ -109,7 +126,7 @@ $('tq').oninput = () => { drawTitles(); $('titles').scrollLeft = 0; };
 $('tq').onkeydown = (e) => { if (e.key !== 'Enter' || e.isComposing || !plain($('tq').value)) return; const t = found()[0]; if (t) { pickTitle(t); $('tq').blur(); } };
 
 function pickTitle(t) {
-  stop(); F.t = t; year = THIS; $('tq').value = ''; draw(); go(home());
+  stop(); F.t = t; pin = ''; year = THIS; $('tq').value = ''; draw(); go(home());
   const box = $('titles'), on = box.querySelector('[aria-pressed=true]').getBoundingClientRect(), b = box.getBoundingClientRect();
   if (on.left < b.left || on.right > b.right) box.scrollLeft += on.left - b.left - (b.width - on.width) / 2;
 }
@@ -156,17 +173,17 @@ function openFile(id, push = true, f = Math.max(0, by[id]?.seen.findIndex((s) =>
 $('file').onclose = () => { document.title = 'was fiction'; if (!ideaAt()) return; if (history.state?.idea) history.back(); else go(home()); };
 addEventListener('popstate', () => { const id = ideaAt(); if (id) openFile(id, false, filmAt(by[id])); else if ($('file').open) document.querySelectorAll('dialog[open]').forEach((d) => d.close()); });
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-id],[data-share],[data-close]'); if (e.target.nodeName === 'DIALOG') return e.target.close(); if (!t) return; if ('close' in t.dataset) t.closest('dialog').close(); else if (t.dataset.share) share({ k: 'idea', i: by[t.dataset.share], f: +t.dataset.film }); else openFile(t.dataset.id, true, +t.dataset.film || undefined); });
-document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g.p')) { e.preventDefault(); openFile(e.target.dataset.id); } });
 
 /* share */
 let job = null, fmt = 'post', blob = null, saver = null, url = '';
 const inClaude = !!window.claude?.use;
 if (inClaude) window.claude.use('downloads').then((d) => { saver = d; $('sSave').hidden = !d; if (job && !d) note(); }).catch(() => {}); else $('sSave').hidden = false;
 const note = (t = saver || !inClaude ? '' : 'Press and hold the image to save it.') => { $('sNote').textContent = t; };
-const page = (j) => (!CFG.site ? '' : j.k === 'idea' ? `${CFG.site}/${ideaPath(j.i, j.f)}` : j.k === 'bingo' && n > 1 ? `${CFG.site}/#card-${n}` : (j.k === 'map' || j.k === 'time') && F.t ? `${CFG.site}/t/${slug(F.t)}/` : CFG.site);
+const page = (j) => (!CFG.site ? '' : j.k === 'idea' ? `${CFG.site}/${ideaPath(j.i, j.f)}` : j.k === 'chart' && j.i ? `${CFG.site}/c/${j.i.id}/` : j.k === 'chart' && !F.t ? `${CFG.site}/#chart` : j.k === 'bingo' && n > 1 ? `${CFG.site}/#card-${n}` : (j.k === 'map' || j.k === 'time' || j.k === 'chart') && F.t ? `${CFG.site}/t/${slug(F.t)}/` : CFG.site);
 function caption(j) {
   const u = page(j) ? '\n' + page(j) : '';
   if (j.k === 'idea') return ideaCaption(j.i, page(j), j.f);
+  if (j.k === 'chart') return `${j.i ? `${j.i.name}: ${path(changes([j.i], 900).dots, j.i.id).map((e) => `${e.s === 'idea' ? 'on screen' : LABEL[e.s].toLowerCase()} in ${e.y}`).join(', ')}.` : `Every step ${F.t ? `of ${F.t} ` : ''}from fiction to real life, one dot at a time.`} Which idea is next?\n#WasFiction${u}`;
   if (j.k === 'born') return `I was born in ${bornYear}. Still science fiction that year: ${split(ideas, bornYear).was.filter((i) => i.id !== 'autonomous-weapons').slice(0, 4).map((i) => low(i.short)).join(', ')}. What about your year?\n#WasFiction${u}`;
   if (j.k === 'map') { const B = bands(list(), year), x = [...B.widespread, ...B.somewhere].slice(0, 3).map((e) => `${e.t} (${low(e.ideas[0].short)})`).join(', '); return `How much of ${F.t} is already real?${x ? ` Out in the world: ${x}.` : ''} Which one is next?\n#WasFiction${u}`; }
   if (j.k === 'time') return `${F.t ? F.t + ': when' : 'When'} science fiction became real. ${year < THIS ? 'The state of things in ' + year : 'Every date has a source'}. What comes next?\n#WasFiction${u}`;
@@ -175,27 +192,27 @@ function caption(j) {
 async function render() {
   const j = job, f = fmt, [W, H] = SIZES[f], c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), site = CFG.site.replace(/^https?:\/\//, '');
   await Promise.all(['WF Wide', 'WF Narrow', 'WF Text', 'WF Text Bold'].map((x) => document.fonts.load(`20px "${x}"`)));
-  if (j.k === 'idea') drawIdea(g, W, H, j.i, site, j.f); else if (j.k === 'born') drawBorn(g, W, H, ideas, bornYear, site); else if (j.k === 'map') drawMap(g, W, H, list(), { year, title: F.t, site }); else if (j.k === 'time') drawTimeline(g, W, H, list(), { year, title: F.t, pick: !F.t && !F.st, site }); else drawBingo(g, W, H, cells, n, THIS, site);
+  if (j.k === 'idea') drawIdea(g, W, H, j.i, site, j.f); else if (j.k === 'born') drawBorn(g, W, H, ideas, bornYear, site); else if (j.k === 'map') drawMap(g, W, H, list(), { year, title: F.t, site }); else if (j.k === 'chart') drawChanges(g, W, H, [...new Set(list().map((r) => r.i))], { pick: j.i?.id, title: F.t, site }); else if (j.k === 'time') drawTimeline(g, W, H, list(), { year, title: F.t, pick: !F.t && !F.st, site }); else drawBingo(g, W, H, cells, n, THIS, site);
   const b = await new Promise((r) => c.toBlob(r, 'image/png')); if (j !== job || f !== fmt) return; blob = b; URL.revokeObjectURL(url); url = URL.createObjectURL(b); $('pv').src = url;
   document.querySelectorAll('#fmt button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.f === fmt));
   let ok = false; try { ok = !inClaude && navigator.canShare?.({ files: [file()] }); } catch { /* not supported */ } $('sNative').hidden = !ok;
 }
-const file = () => new File([blob], `was-fiction-${job.k === 'idea' ? job.i.id + (job.f ? '-' + slug(job.i.seen[job.f][0]) : '') : job.k === 'born' ? 'born-' + bornYear : job.k === 'time' || job.k === 'map' ? (F.t ? slug(F.t) + '-' : '') + (job.k === 'map' ? 'how-real' : 'timeline-' + year) : 'card-' + n}-${fmt}.png`, { type: 'image/png' });
+const file = () => new File([blob], `was-fiction-${job.k === 'idea' ? job.i.id + (job.f ? '-' + slug(job.i.seen[job.f][0]) : '') : job.k === 'born' ? 'born-' + bornYear : job.k === 'chart' ? 'chart' + (job.i ? '-' + job.i.id : F.t ? '-' + slug(F.t) : '') : job.k === 'time' || job.k === 'map' ? (F.t ? slug(F.t) + '-' : '') + (job.k === 'map' ? 'how-real' : 'timeline-' + year) : 'card-' + n}-${fmt}.png`, { type: 'image/png' });
 function nets() { const t = encodeURIComponent($('cap').value); $('nets').innerHTML = [['X', 'https://x.com/intent/post?text=' + t], ['Bluesky', 'https://bsky.app/intent/compose?text=' + t], ['WhatsApp', 'https://wa.me/?text=' + t], ['Threads', 'https://www.threads.net/intent/post?text=' + t], ...(CFG.site ? [['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(page(job))]] : [])].map(([a, b]) => `<a href="${esc(b)}" target="_blank" rel="noopener">Post on ${a}</a>`).join(''); }
 // An idea with several films: one button for each film.
 function films() { const S = job.k === 'idea' && job.i.seen.length > 1 ? job.i.seen : []; $('films').hidden = !S.length; const cut = (t) => (S.length > 3 ? t.replace(/^Black Mirror: /, '') : t); $('films').innerHTML = S.map((s, f) => `<button data-film="${f}" aria-pressed="${f === job.f}" title="${esc(s[0])}">${esc(cut(s[0]))}</button>`).join(''); }
 $('films').onclick = (e) => { const f = e.target.dataset.film; if (!f || +f === job.f) return; job = { ...job, f: +f }; document.querySelectorAll('#films button').forEach((b) => b.setAttribute('aria-pressed', b === e.target)); $('cap').value = caption(job); nets(); note(); render(); };
-function share(j) { job = j; films(); $('sTitle').textContent = { map: 'Share this picture', idea: 'Share these dates', born: 'Share your year', time: 'Share this timeline', bingo: 'Share this card' }[j.k]; $('cap').value = caption(j); nets(); note(); $('pv').removeAttribute('src'); if (!$('share').open) $('share').showModal(); render(); }
+function share(j) { job = j; films(); $('sTitle').textContent = { map: 'Share this picture', idea: 'Share these dates', born: 'Share your year', time: 'Share this timeline', chart: 'Share this chart', bingo: 'Share this card' }[j.k]; $('cap').value = caption(j); nets(); note(); $('pv').removeAttribute('src'); if (!$('share').open) $('share').showModal(); render(); }
 $('fmt').onclick = (e) => { if (e.target.dataset.f) { fmt = e.target.dataset.f; render(); } }; $('cap').oninput = nets;
-$('shareTime').onclick = () => { stop(); share({ k: 'time' }); }; $('shareCard').onclick = () => share({ k: 'bingo' }); $('shareBorn').onclick = () => share({ k: 'born' });
+$('shareTime').onclick = () => { stop(); share({ k: 'time' }); }; $('shareChart').onclick = () => share({ k: 'chart', i: by[pin] }); $('shareCard').onclick = () => share({ k: 'bingo' }); $('shareBorn').onclick = () => share({ k: 'born' });
 $('sNative').onclick = () => navigator.share({ files: [file()], text: $('cap').value }).catch(() => {});
 $('sSave').onclick = async () => { if (!blob) return; const f = file(); try { if (saver) await saver.save({ filename: f.name, data: blob }); else { const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); } note('Image saved.'); } catch { note('The image was not saved. Press and hold it to save it.'); } };
 $('sCopy').onclick = () => navigator.clipboard.writeText($('cap').value).then(() => note('Caption copied.'), () => { $('cap').select(); note('Caption selected. Copy it from the box.'); });
 
 /* start */
-function route() { const p = ideaAt(); if (p) return openFile(p, false, filmAt(by[p])); const h = location.hash.slice(1), c = /^card-(\d{1,5})$/.exec(h); if (c) { setCard(Math.max(1, +c[1])); $('bingo').open = true; $('bingo').scrollIntoView(); } else if (by[h]) { go(`i/${h}/`); openFile(h, false); } else { const t = titles.find((x) => slug(x) === h); if (t && t !== F.t) pickTitle(t); } }
+function route() { const p = ideaAt(); if (p) return openFile(p, false, filmAt(by[p])); const h = location.hash.slice(1), c = /^card-(\d{1,5})$/.exec(h), d = /^chart-([\w-]+)$/.exec(h)?.[1]; if (by[d]) { if (d === pin) return; if (!list().some((r) => r.i.id === d)) { F.t = ''; F.st = $('st').value = ''; draw(); } setPin(d); document.fonts.ready.then(() => $('chart').scrollIntoView()); } else if (c) { setCard(Math.max(1, +c[1])); $('bingo').open = true; $('bingo').scrollIntoView(); } else if (by[h]) { go(`i/${h}/`); openFile(h, false); } else { const t = titles.find((x) => slug(x) === h); if (t && t !== F.t) pickTitle(t); } }
 const last = ideas.flatMap((i) => i.log.map((l) => l[4] || '')).sort().at(-1);
 $('asof').innerHTML = `Last source check: ${niceDate(last)}.${CFG.repo ? ` <a href="${esc(CFG.repo)}">Suggest a change on GitHub</a>` : ''}`;
 const contact = CFG.mail ? [`mailto:${CFG.mail}`, CFG.mail] : CFG.repo ? [`${CFG.repo}/issues`, 'write to us on GitHub'] : null;
 if (contact) $('ask').innerHTML = ` Questions about your data: <a href="${esc(contact[0])}">${esc(contact[1])}</a>.`;
-draw(); drawCard(); drawBornList(); route(); addEventListener('hashchange', route); document.fonts.ready.then(() => waitChart(list()));
+draw(); drawCard(); drawBornList(); route(); addEventListener('hashchange', route);
