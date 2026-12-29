@@ -151,7 +151,7 @@ function openFile(id, push = true) {
   <ol class="hist">${i.log.slice().reverse().map((l) => `<li><time>${niceDate(l[0]).replace(/^([a-z]{3})[a-z]*/i, '$1')}</time>${l[1] === 'note' ? '<em>Update</em>' : tag(l[1])}<div>${esc(l[2])}${link(l[3]) ? `<small><a href="${esc(l[3])}" target="_blank" rel="noopener">${esc(new URL(l[3]).hostname.replace('www.', ''))}</a>${l[4] ? `, checked ${niceDate(l[4])}` : ', source not checked yet'}</small>` : l[1] === 'idea' ? '' : '<small>No source on file yet</small>'}</div></li>`).join('')}</ol></div>`;
   if (!$('file').open) $('file').showModal(); $('file').scrollTop = 0; if (push) go(`i/${id}/`, true);
 }
-$('file').onclose = () => { document.title = 'Was Fiction'; if (!ideaAt()) return; if (history.state?.idea) history.back(); else go(home()); };
+$('file').onclose = () => { document.title = 'was fiction'; if (!ideaAt()) return; if (history.state?.idea) history.back(); else go(home()); };
 addEventListener('popstate', () => { const id = ideaAt(); if (id) openFile(id, false); else if ($('file').open) document.querySelectorAll('dialog[open]').forEach((d) => d.close()); });
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-id],[data-share],[data-close]'); if (e.target.nodeName === 'DIALOG') return e.target.close(); if (!t) return; if ('close' in t.dataset) t.closest('dialog').close(); else if (t.dataset.share) share({ k: 'idea', i: by[t.dataset.share] }); else openFile(t.dataset.id); });
 document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g.p')) { e.preventDefault(); openFile(e.target.dataset.id); } });
