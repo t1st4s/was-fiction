@@ -1,7 +1,7 @@
 // Stops a pull request that breaks the rules in README.md.
 import { readFileSync } from 'node:fs';
 import { ICONS } from '../public/icons.js';
-import { ORDER, at, ideaCaption } from '../public/model.js';
+import { ORDER, at, ideaCaption, slug } from '../public/model.js';
 const ideas = JSON.parse(readFileSync('public/data/ideas.json', 'utf8')), shows = JSON.parse(readFileSync('public/data/shows.json', 'utf8')), bad = [], warn = [], ids = new Set(), cases = new Set();
 const today = new Date().toISOString().slice(0, 10), DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/, max = { name: 36, short: 18, screen: 96, today: 110, gap: 96, next: 80 };
 const KEYS = ['id', 'case', 'name', 'short', 'icon', 'seen', 'screen', 'today', 'gap', 'next', 'log'];
@@ -14,6 +14,8 @@ for (const i of ideas) {
   if (!ICONS[i.icon]) no(`icon "${i.icon}" is not in icons.js`);
   for (const [k, m] of Object.entries(max)) { if (k !== 'next' && !i[k]) no(`${k} is empty`); if ((i[k] || '').length > m) no(`${k} has ${i[k].length} characters, limit ${m}`); }
   if (!i.seen?.length || i.seen.some((s) => typeof s[0] !== 'string' || !Number.isInteger(s[1]))) { no('seen needs [title, year] pairs'); continue; }
+  i.seen.forEach((s, f) => { if (!f && s[2]) no('the first film uses "screen", not its own text in "seen"'); if (f && !s[2]) no(`"${s[0]}" has no text in "seen"`); if ((s[2] || '').length > max.screen) no(`the text of "${s[0]}" has ${s[2].length} characters, limit ${max.screen}`); if (f && s[1] < i.seen[0][1]) no(`"${s[0]}" is older than the first film in "seen"`); });
+  if (new Set(i.seen.map((s) => slug(s[0]))).size < i.seen.length) no('a film is in "seen" twice');
   const idea = (i.log || []).filter((l) => l[1] === 'idea'); if (idea.length !== 1) { no('the log needs exactly one "idea" entry'); continue; }
   for (const [t, y] of i.seen) for (const s of Object.keys(shows)) if (t.startsWith(s + ': ') && !shows[s].some((e) => s + ': ' + e[0] === t && e[1] === y)) no(`"${t}" (${y}) is not in shows.json`);
   if (+idea[0][0].slice(0, 4) !== Math.min(...i.seen.map((s) => s[1]))) no('the "idea" year is not the earliest year in "seen"');
@@ -25,7 +27,7 @@ for (const i of ideas) {
     if (s !== 'idea' && s !== 'note' && !u) no(`status change at ${d} has no source`); if (s === 'note' && !u) warn.push(`${i.id}: note at ${d} has no source`);
     if (c && (!/^\d{4}-\d{2}-\d{2}$/.test(c) || c > today)) no(`check date "${c}" is wrong`); if (u && !c) open++;
   });
-  const n = ideaCaption(i).length; if (n > 250) no(`share caption has ${n} characters, limit 250`);
+  i.seen.forEach((s, f) => { const n = ideaCaption(i, '', f).length; if (n > 250) no(`share caption for "${s[0]}" has ${n} characters, limit 250`); });
   if (!at(i).status) no('has no status');
 }
 warn.forEach((w) => console.log('Warning ', w)); console.log(`${ideas.length} ideas read. Sources not checked yet: ${open}.`);

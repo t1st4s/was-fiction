@@ -31,9 +31,15 @@ export function stampWords(i) {
   return ['Still fiction', 'since ' + yr(s.date), 'blank'];
 }
 export const low = (t) => (/^(AI|Face ID)/.test(t) ? t : t[0].toLowerCase() + t.slice(1));
-export function ideaCaption(i, url = '') {
+export const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// One film or episode of an idea. The first one uses "screen", the others have their own text in "seen".
+export const scene = (i, f = 0) => ({ t: i.seen[f][0], y: i.seen[f][1], text: i.seen[f][2] || i.screen });
+export const firstSeen = (i) => `First on screen: ${i.seen[0][0]}, ${i.seen[0][1]}`;
+// Address of an idea. A film other than the first has its own address, so a shared link shows its card.
+export const ideaPath = (i, f = 0) => `i/${i.id}/${f ? slug(i.seen[f][0]) + '/' : ''}`;
+export function ideaCaption(i, url = '', f = 0) {
   const s = at(i), w = early(i) ? `Reality was first, in ${yr(out(i))}.` : isHit(s.status) ? `Was fiction until ${yr(out(i))}.` : s.status === 'possible' ? `Possible since ${yr(s.date)}, but not in use yet.` : 'Still fiction.';
-  return `${i.name}. ${i.seen[0][0]}, ${i.seen[0][1]}. ${w}\n${i.today}\n#WasFiction${url ? '\n' + url : ''}`;
+  return `${i.name}. ${i.seen[f][0]}, ${i.seen[f][1]}.${f ? ` ${firstSeen(i)}.` : ''} ${w}\n${i.today}\n#WasFiction${url ? '\n' + url : ''}`;
 }
 export function root(t) {
   for (const k of ['Terminator', 'Blade Runner', 'Back to the Future', 'Black Mirror']) if (t.includes(k)) return k;

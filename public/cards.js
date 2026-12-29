@@ -1,6 +1,6 @@
 // Draws the share images. The same code runs in the browser and in scripts/build.mjs.
 import { ICONS } from './icons.js';
-import { ORDER, LABEL, at, yr, born, out, early, isHit, stampWords, low, step, linesHit } from './model.js';
+import { ORDER, LABEL, at, yr, born, out, early, isHit, stampWords, low, step, linesHit, scene, firstSeen } from './model.js';
 export const C = { yellow: '#FFD92E', ink: '#15130C', paper: '#FFFFFF', red: '#D9182B', idea: '#FFFFFF', possible: '#ADA6FA', somewhere: '#6F62EE', widespread: '#2416B8' };
 export const on = (s) => (isHit(s) ? '#FFFFFF' : C.ink);
 const WIDE = '"WF Wide", "Arial Black", sans-serif', NARROW = '"WF Narrow", "Arial Narrow", sans-serif', TEXT = '"WF Text", Arial, sans-serif', BOLD = '"WF Text Bold", Arial, sans-serif';
@@ -109,27 +109,29 @@ export function drawMap(g, W, H, rows, { year = NOW, title = '', site = '' } = {
   if (site) line(g, site, m, tall ? H - 250 : H - m, land ? 22 : 32, BOLD, C.ink);
 }
 const fr = (d) => { const [a, b] = d.split('-'); return +a + (b ? (b - 1) / 12 : 0); };
-const film = (i) => `${i.seen[0][0]}, ${i.seen[0][1]}`;
-export function drawIdea(g, W, H, i, site = '') {
-  const s = at(i).status, m = Math.round(W * 0.055); g.fillStyle = C.yellow; g.fillRect(0, 0, W, H);
+// f is the film or episode to show: its place in "seen". The dates belong to the idea, so a later film also names the first one.
+export function drawIdea(g, W, H, i, site = '', f = 0) {
+  const s = at(i).status, { t, y: seenIn, text } = scene(i, f), film = `${t}, ${seenIn}`, first = f ? firstSeen(i) : '', m = Math.round(W * 0.055); g.fillStyle = C.yellow; g.fillRect(0, 0, W, H);
   if (W > H) {
     const b = H - m * 2; box(g, m, m, b * 0.86, b, C[s], 8); icon(g, i.icon, m + b * 0.13, m + b * 0.1, b * 0.6, on(s));
     stamp(g, stampWords(i), m + b * 0.45, m + b * 0.83, b * 0.74);
     const x = m * 2 + b * 0.86, w = W - x - m; let y = m;
-    y += fit(g, i.name, x, y, w, 124, WIDE, 60, 30, 1.04, C.ink) + 16;
-    line(g, film(i), x, y + 22, 24, BOLD, C.ink); y += 32; y += fit(g, i.screen, x, y, w, 66, TEXT, 26, 18, 1.22, C.ink) + 12;
-    line(g, 'Today', x, y + 22, 24, BOLD, C.ink); y += 32; fit(g, i.today, x, y, w, H - m - 152 - y, TEXT, 26, 17, 1.22, C.ink);
+    y += fit(g, i.name, x, y, w, first ? 92 : 124, WIDE, 60, 30, 1.04, C.ink) + (first ? 10 : 16);
+    line(g, film, x, y + 22, size(g, film, w, 24, BOLD), BOLD, C.ink); y += 32; y += fit(g, text, x, y, w, 66, TEXT, 26, 18, 1.22, C.ink) + 12;
+    line(g, 'Today', x, y + 22, 24, BOLD, C.ink); y += 32; fit(g, i.today, x, y, w, H - m - (first ? 182 : 152) - y, TEXT, 26, 17, 1.22, C.ink);
+    if (first) line(g, first, x, H - m - 153, size(g, first, w, 20, BOLD), BOLD, C.ink);
     ladder(g, i, x, H - m - 142, w, 84); const lw = logo(g, x, H - m - 8, 32); if (site) line(g, site, W - m, H - m - 8, size(g, site, w - lw - 20, 24, BOLD), BOLD, C.ink, 'right');
     return;
   }
   const top = H > 1600 ? 210 : m, bot = H - (H > 1600 ? 250 : m), w = W - m * 2; let y = top;
   logo(g, m, y + 46, 50); line(g, `Case ${String(i.case).padStart(3, '0')}`, W - m, y + 46, 40, NARROW, C.ink, 'right'); y += 84;
-  const ph = (bot - top) * 0.38; box(g, m, y, w, ph, C[s], 9);
+  const ph = (bot - top) * (first ? 0.32 : 0.38); box(g, m, y, w, ph, C[s], 9);
   icon(g, i.icon, m + w * 0.07, y + ph * 0.13, ph * 0.74, on(s)); stamp(g, stampWords(i), m + w * 0.72, y + ph * 0.56, w * 0.5); y += ph + 34;
-  const lad = 132, end = bot - lad - (site ? 52 : 0) - 26;
+  const lad = 132, end = bot - lad - (site ? 52 : 0) - (first ? 62 : 26);
   y += fit(g, i.name, m, y, w, (end - y) * 0.36, WIDE, 92, 48, 1.03, C.ink) + 26;
   const each = (end - y) / 2, tz = H > 1600 ? 46 : 42;
-  for (const [a, b] of [[film(i), i.screen], ['Today', i.today]]) { line(g, a, m, y + 32, 34, BOLD, C.ink); fit(g, b, m, y + 46, w, each - 56, TEXT, tz, 26, 1.22, C.ink); y += each; }
+  for (const [a, b] of [[film, text], ['Today', i.today]]) { line(g, a, m, y + 32, size(g, a, w, 34, BOLD), BOLD, C.ink); fit(g, b, m, y + 46, w, each - 56, TEXT, tz, 26, 1.22, C.ink); y += each; }
+  if (first) line(g, first, m, bot - lad - (site ? 52 : 0) - 16, size(g, first, w, 28, BOLD), BOLD, C.ink);
   ladder(g, i, m, bot - lad - (site ? 52 : 0), w, lad); if (site) line(g, site, m, bot - 4, 34, BOLD, C.ink);
 }
 export function drawBingo(g, W, H, cells, n, year, site = '') {

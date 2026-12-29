@@ -30,8 +30,8 @@ When a case is in doubt, it keeps the lower status.
 ```json
 {
   "id": "robotaxi", "case": 8, "name": "A taxi with no driver", "short": "Robotaxi", "icon": "taxi",
-  "seen": [["Total Recall", 1990], ["I, Robot", 2004]],
-  "screen": "What happens in the film.",
+  "seen": [["Total Recall", 1990], ["I, Robot", 2004, "What happens in this film."]],
+  "screen": "What happens in the first film.",
   "today": "What exists now.",
   "gap": "What is still missing.",
   "next": "Optional. The event that would change the status.",
@@ -44,6 +44,7 @@ When a case is in doubt, it keeps the lower status.
 ```
 
 - `seen` lists each film or episode with the idea. Write episodes as `Black Mirror: Metalhead`. The episode must be in `public/data/shows.json`.
+- The first film in `seen` is the oldest one, and `screen` describes it. Each other film needs its own text of 96 characters or fewer. The visitor can choose any of them for the share card, and each one has its own address for previews.
 - An entry can be older than the `idea` entry. The site then says that reality was first.
 - There is no status field. The status is the last status in `log`.
 - Each `log` entry is: date, status or `note`, text, source link, date of the last source check.

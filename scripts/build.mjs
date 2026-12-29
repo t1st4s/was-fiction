@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs'
 import { createCanvas, GlobalFonts, Path2D } from '@napi-rs/canvas';
 globalThis.Path2D = Path2D;
 const { drawIdea, drawTimeline, drawMap, useCanvas, SIZES } = await import('../public/cards.js');
-const { at, out, early, yr, isHit, born, root } = await import('../public/model.js');
+const { at, out, early, yr, isHit, born, root, slug, scene, ideaPath } = await import('../public/model.js');
 const { CFG } = await import('../public/config.js');
 for (const [f, n] of [['wf-wide', 'WF Wide'], ['wf-narrow', 'WF Narrow'], ['wf-text', 'WF Text'], ['wf-text-bold', 'WF Text Bold']]) GlobalFonts.registerFromPath(`public/fonts/${f}.woff2`, n);
 useCanvas((w, h) => createCanvas(w, h));
@@ -17,17 +17,18 @@ png(`${D}/card.png`, SIZES.link, (g, w, h) => drawTimeline(g, w, h, ideas.map((i
 const home = readFileSync('public/index.html', 'utf8');
 writeFileSync(`${D}/index.html`, home.replace('<!--og-->', og('Was Fiction', 'The dates when ideas from sci-fi films and series became real.', site + '/', site + '/card.png')));
 if (site) writeFileSync(`${D}/config.js`, readFileSync('public/config.js', 'utf8').replace(/site: '[^']*'/, `site: '${site}'`));
-for (const i of ideas) {
-  const dir = `${D}/i/${i.id}`, s = at(i), t = early(i) ? `${i.name}: reality was first, in ${yr(out(i))}` : isHit(s.status) ? `${i.name}: was fiction until ${yr(out(i))}` : s.status === 'possible' ? `${i.name}: possible since ${yr(s.date)}` : `${i.name}: still fiction`;
+// Each film or episode of an idea has its own page and card. The first one has the address of the idea.
+for (const i of ideas) for (const f of i.seen.keys()) {
+  const path = ideaPath(i, f), dir = `${D}/${path.slice(0, -1)}`, { t: film, y, text } = scene(i, f), about = f ? `${film}, ${y}: ${text} Today: ${i.today}` : i.today, s = at(i), t = early(i) ? `${i.name}: reality was first, in ${yr(out(i))}` : isHit(s.status) ? `${i.name}: was fiction until ${yr(out(i))}` : s.status === 'possible' ? `${i.name}: possible since ${yr(s.date)}` : `${i.name}: still fiction`;
   mkdirSync(dir, { recursive: true });
-  png(`${dir}/card.png`, SIZES.link, (g, w, h) => drawIdea(g, w, h, i, show));
-  if (process.argv.includes('--posts')) for (const f of ['post', 'story']) png(`${dir}/${f}.png`, SIZES[f], (g, w, h) => drawIdea(g, w, h, i, show));
+  png(`${dir}/card.png`, SIZES.link, (g, w, h) => drawIdea(g, w, h, i, show, f));
+  if (process.argv.includes('--posts')) for (const z of ['post', 'story']) png(`${dir}/${z}.png`, SIZES[z], (g, w, h) => drawIdea(g, w, h, i, show, f));
   // The full site at the address of the idea: app.js reads the address and opens the idea.
-  writeFileSync(`${dir}/index.html`, home.replace('<meta charset="utf-8">', () => '<meta charset="utf-8"><base href="../../">').replace(/<title>.*?<\/title>/, () => `<title>${esc(t)}</title>`).replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${esc(i.today)}">`)
-    .replace('<!--og-->', () => og(t, i.today, `${site}/i/${i.id}/`, `${site}/i/${i.id}/card.png`)).replace('<main id="top">', () => `<main id="top"><noscript><p>${esc(t)}. ${esc(i.today)}</p></noscript>`));
+  writeFileSync(`${dir}/index.html`, home.replace('<meta charset="utf-8">', () => `<meta charset="utf-8"><base href="${f ? '../../../' : '../../'}">${f && site ? `<link rel="canonical" href="${site}/${ideaPath(i)}">` : ''}`).replace(/<title>.*?<\/title>/, () => `<title>${esc(t)}</title>`).replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${esc(about)}">`)
+    .replace('<!--og-->', () => og(t, about, `${site}/${path}`, `${site}/${path}card.png`)).replace('<main id="top">', () => `<main id="top"><noscript><p>${esc(t)}. ${esc(about)}</p></noscript>`));
 }
 // One page per film or series with three ideas or more, with the "how much is real" picture.
-const shows = JSON.parse(readFileSync('public/data/shows.json', 'utf8')), slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), pages = [];
+const shows = JSON.parse(readFileSync('public/data/shows.json', 'utf8')), pages = [];
 for (const t of new Set(ideas.flatMap((i) => i.seen.map((s) => root(s[0]))))) {
   const rows = ideas.flatMap((i) => i.seen.filter((s) => root(s[0]) === t).map(([n, y]) => ({ i, t: shows[t] ? n.slice(t.length + 2) : n, y }))).sort((a, b) => a.y - b.y || (shows[t] || []).findIndex((e) => e[0] === a.t) - (shows[t] || []).findIndex((e) => e[0] === b.t)); if (rows.length < 3) continue;
   const k = slug(t), dir = `${D}/t/${k}`, q = `How much of ${t} is already real?`, x = 'The dates, statuses and sources of each idea.'; mkdirSync(dir, { recursive: true }); pages.push(`t/${k}/`);
