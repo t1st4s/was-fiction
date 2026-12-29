@@ -20,6 +20,12 @@ function fit(g, t, x, y, w, h, font, max, min, lh, color, align = 'left') {
 function line(g, t, x, y, z, font, color, align = 'left') { g.font = `${z}px ${font}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillText(t, x, y); return g.measureText(t).width; }
 // Text size for one line: z, or smaller when the line is wider than w.
 function size(g, t, w, z, font) { g.font = `${z}px ${font}`; return Math.min(z, z * w / g.measureText(t).width); }
+// White title in the middle of a black band: one line if it stays large, if not two.
+function middle(g, t, x, y, w, h, max, min) {
+  let L, z = size(g, t, w, max, WIDE); if (z >= max * 0.65) min = z; else z = max;
+  for (; z >= min; z -= 1) { g.font = `${z}px ${WIDE}`; L = wrap(g, t, w); if (L.length * z * 1.1 <= h - 16 && L.every((l) => g.measureText(l).width <= w + 1)) break; }
+  L.forEach((l, k) => line(g, l, x, y + h / 2 + (k - (L.length - 1) / 2) * z * 1.1 + z * 0.36, z, WIDE, '#FFFFFF'));
+}
 export function icon(g, n, x, y, z, color) {
   const [s, f] = ICONS[n]; g.save(); g.translate(x, y); g.scale(z / 48, z / 48);
   if (s) { g.strokeStyle = color; g.lineWidth = 3; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(s)); }
@@ -113,11 +119,12 @@ const fr = (d) => { const [a, b] = d.split('-'); return +a + (b ? (b - 1) / 12 :
 export function drawIdea(g, W, H, i, site = '', f = 0) {
   const s = at(i).status, { t, y: seenIn, text } = scene(i, f), film = `${t}, ${seenIn}`, first = f ? firstSeen(i) : '', m = Math.round(W * 0.055); g.fillStyle = C.yellow; g.fillRect(0, 0, W, H);
   if (W > H) {
-    const b = H - m * 2; box(g, m, m, b * 0.86, b, C[s], 8); icon(g, i.icon, m + b * 0.13, m + b * 0.1, b * 0.6, on(s));
+    const b = H - m * 2, bh = b * 0.24; box(g, m, m, b * 0.86, b, C[s], 8); g.fillStyle = C.ink; g.fillRect(m, m, b * 0.86, bh);
+    middle(g, film, m + 18, m, b * 0.86 - 36, bh, 44, 20); icon(g, i.icon, m + b * 0.22, m + bh + b * 0.02, b * 0.42, on(s));
     stamp(g, stampWords(i), m + b * 0.45, m + b * 0.83, b * 0.74);
     const x = m * 2 + b * 0.86, w = W - x - m; let y = m;
     y += fit(g, i.name, x, y, w, first ? 92 : 124, WIDE, 60, 30, 1.04, C.ink) + (first ? 10 : 16);
-    line(g, film, x, y + 22, size(g, film, w, 24, BOLD), BOLD, C.ink); y += 32; y += fit(g, text, x, y, w, 66, TEXT, 26, 18, 1.22, C.ink) + 12;
+    line(g, 'On screen', x, y + 22, 24, BOLD, C.ink); y += 32; y += fit(g, text, x, y, w, 66, TEXT, 26, 18, 1.22, C.ink) + 12;
     line(g, 'Today', x, y + 22, 24, BOLD, C.ink); y += 32; fit(g, i.today, x, y, w, H - m - (first ? 182 : 152) - y, TEXT, 26, 17, 1.22, C.ink);
     if (first) line(g, first, x, H - m - 153, size(g, first, w, 20, BOLD), BOLD, C.ink);
     ladder(g, i, x, H - m - 142, w, 84); const lw = logo(g, x, H - m - 8, 32); if (site) line(g, site, W - m, H - m - 8, size(g, site, w - lw - 20, 24, BOLD), BOLD, C.ink, 'right');
@@ -125,12 +132,12 @@ export function drawIdea(g, W, H, i, site = '', f = 0) {
   }
   const top = H > 1600 ? 210 : m, bot = H - (H > 1600 ? 250 : m), w = W - m * 2; let y = top;
   logo(g, m, y + 46, 50); line(g, `Case ${String(i.case).padStart(3, '0')}`, W - m, y + 46, 40, NARROW, C.ink, 'right'); y += 84;
-  const ph = (bot - top) * (first ? 0.32 : 0.38); box(g, m, y, w, ph, C[s], 9);
+  const band = 108, ph = (bot - top) * 0.25; g.fillStyle = C.ink; g.fillRect(m, y, w, band); middle(g, film, m + 24, y, w - 48, band, 52, 26); y += band - 9; box(g, m, y, w, ph, C[s], 9);
   icon(g, i.icon, m + w * 0.07, y + ph * 0.13, ph * 0.74, on(s)); stamp(g, stampWords(i), m + w * 0.72, y + ph * 0.56, w * 0.5); y += ph + 34;
   const lad = 132, end = bot - lad - (site ? 52 : 0) - (first ? 62 : 26);
   y += fit(g, i.name, m, y, w, (end - y) * 0.36, WIDE, 92, 48, 1.03, C.ink) + 26;
   const each = (end - y) / 2, tz = H > 1600 ? 46 : 42;
-  for (const [a, b] of [[film, text], ['Today', i.today]]) { line(g, a, m, y + 32, size(g, a, w, 34, BOLD), BOLD, C.ink); fit(g, b, m, y + 46, w, each - 56, TEXT, tz, 26, 1.22, C.ink); y += each; }
+  for (const [a, b] of [['On screen', text], ['Today', i.today]]) { line(g, a, m, y + 32, 34, BOLD, C.ink); fit(g, b, m, y + 46, w, each - 56, TEXT, tz, 26, 1.22, C.ink); y += each; }
   if (first) line(g, first, m, bot - lad - (site ? 52 : 0) - 16, size(g, first, w, 28, BOLD), BOLD, C.ink);
   ladder(g, i, m, bot - lad - (site ? 52 : 0), w, lad); if (site) line(g, site, m, bot - 4, 34, BOLD, C.ink);
 }
