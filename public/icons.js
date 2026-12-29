@@ -56,5 +56,6 @@ eyeoff:["M4 24c6-10 13-14 20-14s14 4 20 14c-6 10-13 14-20 14S10 34 4 24zM8 44L40
 photo:["M5 6h38v36H5z","M9 38l10-16 8 10 5-6 7 12zM32 11a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"],
 film:["M4 8h40v32H4zM13 8v32M35 8v32M4 19h9M4 29h9M35 19h9M35 29h9","M20 16l11 8-11 8z"],
 pulse:["M3 26h9l5-13 8 24 6-16 3 5h11",""],
+family:["M5 12h20v14H5zM15 12V5M10 26v17M20 26v17M31 27h13v9H31zM37.500 27v-5M34 36v7M41 36v7M20 33h6l5 3","M9 16h5v5H9zM17 16h5v5h-5zM34 30h3v3h-3zM39 30h3v3h-3zM15 2a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z"],
 };
 export const iconSVG = (n) => { const [s, f] = ICONS[n]; return `<svg class="ic" viewBox="0 0 48 48" aria-hidden="true">${s ? `<path d="${s}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}${f ? `<path d="${f}" fill="currentColor" fill-rule="evenodd"/>` : ''}</svg>`; };
