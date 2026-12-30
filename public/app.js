@@ -6,11 +6,13 @@ const $ = (i) => document.getElementById(i), esc = (t) => String(t).replace(/[&<
 const ROOT = new URL('.', document.baseURI).href;   // site address, read before an idea changes it
 const THIS = NOW, ideas = await (await fetch('data/ideas.json')).json(), SHOWS = await (await fetch('data/shows.json')).json(), by = Object.fromEntries(ideas.map((i) => [i.id, i]));
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
-const link = (u) => (/^https:\/\//.test(u || '') ? u : ''), tag = (s) => `<span class="tag s-${s}">${LABEL[s]}</span>`;
+const link = (u) => (/^https:\/\//.test(u || '') ? u : ''), 
+  // A status is a link to the list of its ideas.
+  LIST = 'See all ideas with this status', st = (s, c = '') => `<a${c && ` class="${c}"`} href="#status-${s}" data-st="${s}" title="${LIST}">${LABEL[s]}</a>`, tag = (s) => st(s, `tag s-${s}`);
 
 $('legend').innerHTML = ORDER.map((s) => `<li>${tag(s)}<span>${MEANING[s]}</span></li>`).join('');
 $('dotKey').innerHTML = ORDER.map(tag).join('');
-$('ladder').innerHTML = ORDER.map((s) => `<li class="s-${s}"><h3>${LABEL[s]}</h3>${MEANING[s]}</li>`).join('');
+$('ladder').innerHTML = ORDER.map((s) => `<li class="s-${s}"><h3>${st(s)}</h3>${MEANING[s]}</li>`).join('');
 
 /* news */
 const entries = ideas.flatMap((i) => i.log.filter((l) => l[1] !== 'idea').map((l) => ({ i, l }))).sort((a, b) => b.l[0].localeCompare(a.l[0]));
@@ -18,7 +20,7 @@ $('latest').innerHTML = entries.slice(0, 6).map(({ i, l }) => `<li><button data-
 $('watch').innerHTML = ideas.filter((i) => i.next).slice(0, 5).map((i) => `<li><button data-id="${i.id}">${iconSVG(i.icon)}<span><b>${esc(i.name)}</b>${esc(i.next)}</span></button></li>`).join('');
 
 /* filters: they apply to the timeline, the chart and the table */
-const F = { q: '', st: '', sort: 'old', t: '', all: false };
+const F = { q: '', st: '', sort: 'old', t: '', all: false, col: '', down: false };
 $('st').insertAdjacentHTML('beforeend', ORDER.map((s) => `<option value="${s}">${LABEL[s]}</option>`).join(''));
 const roots = {}; ideas.forEach((i) => new Set(i.seen.map((s) => root(s[0]))).forEach((r) => { roots[r] = (roots[r] || 0) + 1; }));
 const titles = Object.keys(roots).sort((a, b) => roots[b] - roots[a] || a.localeCompare(b));
@@ -62,7 +64,7 @@ function drawMapBox() {
 }
 function setYear(y) {
   year = y; $('year').value = y; $('yearOut').value = y; $('board').style.setProperty('--now', cut(y) + '%'); $('board').classList.toggle('past', y < THIS);
-  document.querySelectorAll('#rows .row').forEach((r) => { const s = at(by[r.dataset.id], y).status, off = +r.dataset.y > y, n = r.lastElementChild; r.classList.toggle('off', off); n.className = 'now' + (s && !off ? ` tag s-${s}` : ''); n.textContent = s && !off ? LABEL[s] : ''; });
+  document.querySelectorAll('#rows .row').forEach((r) => { const s = at(by[r.dataset.id], y).status, off = +r.dataset.y > y, n = r.lastElementChild; r.classList.toggle('off', off); n.className = 'now' + (s && !off ? ` tag s-${s}` : ''); n.textContent = s && !off ? LABEL[s] : ''; if (s && !off && y >= THIS) { n.dataset.st = s; n.title = LIST; } else { delete n.dataset.st; n.removeAttribute('title'); } });
   const ids = new Set(list().map((r) => r.i)), e = entries.filter((x) => yr(x.l[0]) <= y && ids.has(x.i))[0];
   $('event').innerHTML = e ? `<b>${niceDate(e.l[0])}</b> ${esc(e.l[2])}` : 'Nothing has left the screen yet.'; drawMapBox();
 }
@@ -71,8 +73,17 @@ $('year').oninput = (e) => { stop(); setYear(+e.target.value); };
 $('run').onclick = () => { if (timer) return stop(); setYear(year >= THIS ? A : year); $('run').textContent = 'Pause'; timer = setInterval(() => { setYear(year + 1); if (year >= THIS) stop(); }, F.t ? 600 : 260); };
 
 /* table and chart */
+// A click on a header sorts the table only. The sort menu above applies to the timeline too, and takes over again when it changes.
+const waited = (r) => (early(r.i) ? 0 : wait(r));
+const COLS = {
+  name: ['Idea', '', (a, b) => a.i.name.localeCompare(b.i.name, 'en')],
+  screen: ['On screen', 'num', (a, b) => a.y - b.y],
+  status: ['Status', '', (a, b) => ORDER.indexOf(at(a.i).status) - ORDER.indexOf(at(b.i).status)],
+  since: ['Since', 'num', (a, b) => at(a.i).date.localeCompare(at(b.i).date)],
+  wait: ['Wait', 'num', (a, b) => waited(a) - waited(b) || !out(a.i) - !out(b.i)],
+};
 function table(L) {
-  return `<table><thead><tr><th>Idea</th><th class="num">On screen</th><th>Status</th><th class="num">Since</th><th class="num">Wait</th></tr></thead><tbody>${L.map((r) => { const i = r.i, s = at(i); return `<tr><td><a href="${ideaPath(i)}" data-id="${i.id}">${esc(i.name)}</a><small>${esc(r.show ? r.show + ': ' + r.t : r.t)}</small></td><td class="num">${r.y}</td><td>${tag(s.status)}</td><td class="num">${yr(s.date)}</td><td class="num">${early(i) ? 0 : wait(r)}${out(i) ? '' : '+'}</td></tr>`; }).join('')}</tbody></table><p class="note">Wait: years from the screen to the first real use. A plus sign means that it still waits. Zero means the same year, or that reality was first.</p>`;
+  return `<table><thead><tr>${Object.entries(COLS).map(([k, [t, c]]) => `<th${c && ` class="${c}"`}${F.col === k ? ` aria-sort="${F.down ? 'descending' : 'ascending'}"` : ''}><button data-col="${k}">${t}</button></th>`).join('')}</tr></thead><tbody>${L.map((r) => { const i = r.i, s = at(i); return `<tr><td><a href="${ideaPath(i)}" data-id="${i.id}">${esc(i.name)}</a><small>${esc(r.show ? r.show + ': ' + r.t : r.t)}</small></td><td class="num">${r.y}</td><td>${tag(s.status)}</td><td class="num">${yr(s.date)}</td><td class="num">${waited(r)}${out(i) ? '' : '+'}</td></tr>`; }).join('')}</tbody></table><p class="note">Wait: years from the screen to the first real use. A plus sign means that it still waits. Zero means the same year, or that reality was first.</p>`;
 }
 /* chart of status changes: point at a dot to see all the dots of its idea, click to keep them */
 let pin = '', lit = '', D = null, cur = 0, chartW = 0;
@@ -110,7 +121,7 @@ $('dots').addEventListener('blur', () => { if (lit !== pin) light(pin); });
 $('steps').addEventListener('click', (e) => { if ('unpin' in e.target.dataset) setPin(''); });
 new ResizeObserver(() => { if ($('dots').clientWidth !== chartW) drawChart(); }).observe($('dots'));
 function drawTable() {
-  let L = list().filter(({ i }) => !F.q || (i.name + ' ' + i.short + ' ' + i.seen.map((s) => s[0]).join(' ')).toLowerCase().includes(F.q)); const total = L.length; if (!F.all) L = L.slice(0, 15);
+  let L = list().filter(({ i }) => !F.q || (i.name + ' ' + i.short + ' ' + i.seen.map((s) => s[0]).join(' ')).toLowerCase().includes(F.q)); const total = L.length; if (F.col) { const by = COLS[F.col][2]; L.sort((a, b) => (F.down ? by(b, a) : by(a, b))); } if (!F.all) L = L.slice(0, 15);
   $('view').innerHTML = (F.t || F.st ? `<p class="note">Filter: ${esc([F.t, LABEL[F.st]].filter(Boolean).join(', '))}. <button class="text" data-clear>Show all ideas</button></p>` : '') + (L.length ? table(L) : '<p class="empty">No idea matches. Try another word.</p>') + (L.length < total ? `<p class="more"><button data-more>Show all ${total} ideas</button></p>` : '');
 }
 function draw() {
@@ -118,8 +129,8 @@ function draw() {
   if (pin && !list().some((r) => r.i.id === pin)) { pin = ''; if (/^#chart-/.test(location.hash)) go(home()); }
   drawRows(); drawChart(); drawTable();
 }
-$('view').addEventListener('click', (e) => { if ('more' in e.target.dataset) { F.all = true; drawTable(); } if ('clear' in e.target.dataset) { F.st = $('st').value = ''; pickTitle(''); } });
-$('q').oninput = (e) => { F.q = e.target.value.trim().toLowerCase(); drawTable(); }; $('st').onchange = (e) => { F.st = e.target.value; draw(); }; $('sort').onchange = (e) => { F.sort = e.target.value; draw(); };
+$('view').addEventListener('click', (e) => { if ('more' in e.target.dataset) { F.all = true; drawTable(); } if ('clear' in e.target.dataset) { F.st = $('st').value = ''; pickTitle(''); } const c = e.target.dataset.col; if (c) { F.down = F.col === c && !F.down; F.col = c; drawTable(); $('view').querySelector(`[data-col=${c}]`).focus({ preventScroll: true }); } });
+$('q').oninput = (e) => { F.q = e.target.value.trim().toLowerCase(); drawTable(); }; $('st').onchange = (e) => { F.st = e.target.value; draw(); if (!pin) go(home()); }; $('sort').onchange = (e) => { F.sort = e.target.value; F.col = ''; draw(); };
 $('titles').onclick = (e) => { if (e.target.dataset.t !== undefined) pickTitle(e.target.dataset.t); };
 function drawTitles() { const L = found(); $('titles').innerHTML = `<button data-t="" aria-pressed="${!F.t}">All titles</button>` + (L.map((t) => `<button data-t="${esc(t)}" aria-pressed="${F.t === t}">${esc(t)}</button>`).join('') || '<p role="status">No film or series with this name yet.</p>'); }
 $('tq').oninput = () => { drawTitles(); $('titles').scrollLeft = 0; };
@@ -130,7 +141,13 @@ function pickTitle(t) {
   const box = $('titles'), on = box.querySelector('[aria-pressed=true]').getBoundingClientRect(), b = box.getBoundingClientRect();
   if (on.left < b.left || on.right > b.right) box.scrollLeft += on.left - b.left - (b.width - on.width) / 2;
 }
-const home = () => (F.t ? '#' + slug(F.t) : '#top');
+// Shows the list of all ideas with one status. An open case file closes, and the list takes its place in the history.
+function pickStatus(s) {
+  stop(); F.st = $('st').value = s; F.t = F.q = $('q').value = $('tq').value = ''; F.all = true; pin = ''; year = THIS; draw(); go(home());
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  $('table').scrollIntoView(); $('table').querySelector('h2').focus({ preventScroll: true });
+}
+const home = () => (F.t ? '#' + slug(F.t) : F.st ? '#status-' + F.st : '#top');
 // Each idea has its own address, /i/<id>/, so that the statistics can count it and Back closes it.
 function go(path, push) { try { history[push ? 'pushState' : 'replaceState'](push ? { idea: true } : null, '', ROOT + path); } catch { /* previews without an address */ } }
 const ideaAt = () => { const m = location.href.startsWith(ROOT) && /^i\/([\w-]+)(?:\/([\w-]+))?\/?(?:index\.html)?(?:[?#]|$)/.exec(location.href.slice(ROOT.length)); return m && by[m[1]] ? m[1] : ''; };
@@ -143,7 +160,7 @@ $('map').addEventListener('click', (e) => { if ('map' in e.target.dataset) { sto
 let n = 1, cells = deal(ideas, 1);
 function drawCard() {
   const hit = linesHit(cells, THIS), win = new Set(hit.flat());
-  $('grid').innerHTML = cells.map((i, k) => { const w = win.has(k) ? ' win' : ''; if (!i) return `<div class="here${w}"><b>${THIS}</b>You are here</div>`; const s = at(i).status, h = isHit(s); return `<button class="cell s-${s}${/\S{10}/.test(i.short) ? ' long' : ''}${h ? ' hit' : ''}${w}" data-id="${i.id}">${h ? `<span class="date">${yr(out(i))}</span>` : ''}${iconSVG(i.icon)}<em>${esc(i.short)}</em><small>${LABEL[s]}</small></button>`; }).join('');
+  $('grid').innerHTML = cells.map((i, k) => { const w = win.has(k) ? ' win' : ''; if (!i) return `<div class="here${w}"><b>${THIS}</b>You are here</div>`; const s = at(i).status, h = isHit(s); return `<button class="cell s-${s}${/\S{10}/.test(i.short) ? ' long' : ''}${h ? ' hit' : ''}${w}" data-id="${i.id}">${h ? `<span class="date">${yr(out(i))}</span>` : ''}${iconSVG(i.icon)}<em>${esc(i.short)}</em><small data-st="${s}" title="${LIST}">${LABEL[s]}</small></button>`; }).join('');
   document.querySelectorAll('.letters i').forEach((c, k) => c.classList.toggle('win', hit.some((l) => l.every((x) => x % 5 === k))));
 }
 function setCard(k, push) { n = k; cells = deal(ideas, n); drawCard(); if (push) go(`#card-${n}`); }
@@ -172,7 +189,7 @@ function openFile(id, push = true, f = Math.max(0, by[id]?.seen.findIndex((s) =>
 }
 $('file').onclose = () => { document.title = 'was fiction'; if (!ideaAt()) return; if (history.state?.idea) history.back(); else go(home()); };
 addEventListener('popstate', () => { const id = ideaAt(); if (id) openFile(id, false, filmAt(by[id])); else if ($('file').open) document.querySelectorAll('dialog[open]').forEach((d) => d.close()); });
-document.addEventListener('click', (e) => { const t = e.target.closest('[data-id],[data-share],[data-close]'); if (e.target.nodeName === 'DIALOG') return e.target.close(); if (!t) return; if (t.nodeName === 'A') { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); } if ('close' in t.dataset) t.closest('dialog').close(); else if (t.dataset.share) share({ k: 'idea', i: by[t.dataset.share], f: +t.dataset.film }); else openFile(t.dataset.id, true, +t.dataset.film || undefined); });
+document.addEventListener('click', (e) => { const t = e.target.closest('[data-st],[data-id],[data-share],[data-close]'); if (e.target.nodeName === 'DIALOG') return e.target.close(); if (!t) return; if (t.nodeName === 'A') { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); } if (t.dataset.st) pickStatus(t.dataset.st); else if ('close' in t.dataset) t.closest('dialog').close(); else if (t.dataset.share) share({ k: 'idea', i: by[t.dataset.share], f: +t.dataset.film }); else openFile(t.dataset.id, true, +t.dataset.film || undefined); });
 
 /* share */
 let job = null, fmt = 'post', blob = null, saver = null, url = '';
@@ -210,7 +227,7 @@ $('sSave').onclick = async () => { if (!blob) return; const f = file(); try { if
 $('sCopy').onclick = () => navigator.clipboard.writeText($('cap').value).then(() => note('Caption copied.'), () => { $('cap').select(); note('Caption selected. Copy it from the box.'); });
 
 /* start */
-function route() { const p = ideaAt(); if (p) return openFile(p, false, filmAt(by[p])); const h = location.hash.slice(1), c = /^card-(\d{1,5})$/.exec(h), d = /^chart-([\w-]+)$/.exec(h)?.[1]; if (by[d]) { if (d === pin) return; if (!list().some((r) => r.i.id === d)) { F.t = ''; F.st = $('st').value = ''; draw(); } setPin(d); document.fonts.ready.then(() => $('chart').scrollIntoView()); } else if (c) { setCard(Math.max(1, +c[1])); $('bingo').open = true; $('bingo').scrollIntoView(); } else if (by[h]) { go(`i/${h}/`); openFile(h, false); } else { const t = titles.find((x) => slug(x) === h); if (t && t !== F.t) pickTitle(t); } }
+function route() { const p = ideaAt(); if (p) return openFile(p, false, filmAt(by[p])); const h = location.hash.slice(1), c = /^card-(\d{1,5})$/.exec(h), d = /^chart-([\w-]+)$/.exec(h)?.[1], s = /^status-(\w+)$/.exec(h)?.[1]; if (ORDER.includes(s)) { if (s !== F.st || F.t) { pickStatus(s); document.fonts.ready.then(() => $('table').scrollIntoView()); } } else if (by[d]) { if (d === pin) return; if (!list().some((r) => r.i.id === d)) { F.t = ''; F.st = $('st').value = ''; draw(); } setPin(d); document.fonts.ready.then(() => $('chart').scrollIntoView()); } else if (c) { setCard(Math.max(1, +c[1])); $('bingo').open = true; $('bingo').scrollIntoView(); } else if (by[h]) { go(`i/${h}/`); openFile(h, false); } else { const t = titles.find((x) => slug(x) === h); if (t && t !== F.t) pickTitle(t); } }
 const last = ideas.flatMap((i) => i.log.map((l) => l[4] || '')).sort().at(-1);
 $('asof').innerHTML = `Last source check: ${niceDate(last)}.${CFG.repo ? ` <a href="${esc(CFG.repo)}">Suggest a change on GitHub</a>` : ''}`;
 const contact = CFG.mail ? [`mailto:${CFG.mail}`, CFG.mail] : CFG.repo ? [`${CFG.repo}/issues`, 'write to us on GitHub'] : null;
