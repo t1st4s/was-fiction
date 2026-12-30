@@ -72,7 +72,7 @@ $('run').onclick = () => { if (timer) return stop(); setYear(year >= THIS ? A : 
 
 /* table and chart */
 function table(L) {
-  return `<table><thead><tr><th>Idea</th><th class="num">On screen</th><th>Status</th><th class="num">Since</th><th class="num">Wait</th></tr></thead><tbody>${L.map((r) => { const i = r.i, s = at(i); return `<tr><td><button data-id="${i.id}">${esc(i.name)}</button><small>${esc(r.show ? r.show + ': ' + r.t : r.t)}</small></td><td class="num">${r.y}</td><td>${tag(s.status)}</td><td class="num">${yr(s.date)}</td><td class="num">${early(i) ? 0 : wait(r)}${out(i) ? '' : '+'}</td></tr>`; }).join('')}</tbody></table><p class="note">Wait: years from the screen to the first real use. A plus sign means that it still waits. Zero means the same year, or that reality was first.</p>`;
+  return `<table><thead><tr><th>Idea</th><th class="num">On screen</th><th>Status</th><th class="num">Since</th><th class="num">Wait</th></tr></thead><tbody>${L.map((r) => { const i = r.i, s = at(i); return `<tr><td><a href="${ideaPath(i)}" data-id="${i.id}">${esc(i.name)}</a><small>${esc(r.show ? r.show + ': ' + r.t : r.t)}</small></td><td class="num">${r.y}</td><td>${tag(s.status)}</td><td class="num">${yr(s.date)}</td><td class="num">${early(i) ? 0 : wait(r)}${out(i) ? '' : '+'}</td></tr>`; }).join('')}</tbody></table><p class="note">Wait: years from the screen to the first real use. A plus sign means that it still waits. Zero means the same year, or that reality was first.</p>`;
 }
 /* chart of status changes: point at a dot to see all the dots of its idea, click to keep them */
 let pin = '', lit = '', D = null, cur = 0, chartW = 0;
@@ -172,7 +172,7 @@ function openFile(id, push = true, f = Math.max(0, by[id]?.seen.findIndex((s) =>
 }
 $('file').onclose = () => { document.title = 'was fiction'; if (!ideaAt()) return; if (history.state?.idea) history.back(); else go(home()); };
 addEventListener('popstate', () => { const id = ideaAt(); if (id) openFile(id, false, filmAt(by[id])); else if ($('file').open) document.querySelectorAll('dialog[open]').forEach((d) => d.close()); });
-document.addEventListener('click', (e) => { const t = e.target.closest('[data-id],[data-share],[data-close]'); if (e.target.nodeName === 'DIALOG') return e.target.close(); if (!t) return; if ('close' in t.dataset) t.closest('dialog').close(); else if (t.dataset.share) share({ k: 'idea', i: by[t.dataset.share], f: +t.dataset.film }); else openFile(t.dataset.id, true, +t.dataset.film || undefined); });
+document.addEventListener('click', (e) => { const t = e.target.closest('[data-id],[data-share],[data-close]'); if (e.target.nodeName === 'DIALOG') return e.target.close(); if (!t) return; if (t.nodeName === 'A') { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); } if ('close' in t.dataset) t.closest('dialog').close(); else if (t.dataset.share) share({ k: 'idea', i: by[t.dataset.share], f: +t.dataset.film }); else openFile(t.dataset.id, true, +t.dataset.film || undefined); });
 
 /* share */
 let job = null, fmt = 'post', blob = null, saver = null, url = '';
