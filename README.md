@@ -1,5 +1,7 @@
 # Was Fiction
 
+**[wasfiction.com](https://wasfiction.com)**
+
 Tracks when ideas from sci-fi films and series become real: dates, statuses, sources and infographics.
 
 `public/` is the whole site: plain HTML, CSS and JavaScript, with no framework. `public/data/ideas.json` is the only source of data.
@@ -8,7 +10,7 @@ Tracks when ideas from sci-fi films and series become real: dates, statuses, sou
 
 Run `npm install`, then `npm start`. Test the data with `npm run check`. Build the site and the share previews with `npm run build -- https://your-site`.
 
-The build also writes what search engines and AI assistants read without JavaScript (`scripts/seo.mjs`): the case file and the list of ideas inside each page, structured data, `robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.txt`.
+The build also writes what search engines and AI assistants read without JavaScript (`scripts/seo.mjs`): the case file and the list of ideas inside each page, structured data, `robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt` and the news feed `feed.xml`.
 
 ## How a status changes
 

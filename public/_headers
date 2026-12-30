@@ -3,3 +3,7 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# The copy of the site on workers.dev stays out of search results.
+https://wasfiction.t1st4s.workers.dev/*
+  X-Robots-Tag: noindex
