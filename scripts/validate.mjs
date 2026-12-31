@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { readIdeas, sizes } from './data.mjs';
 import { ICONS } from '../public/icons.js';
 import { ORDER, at, ideaCaption, slug } from '../public/model.js';
+import { entries, askable } from '../public/quiz.js';
 const ideas = readIdeas(), shows = JSON.parse(readFileSync('public/data/shows.json', 'utf8')), bad = [], warn = [], ids = new Set(), cases = new Set();
 const today = new Date().toISOString().slice(0, 10), DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/, max = { name: 36, short: 18, screen: 96, today: 110, gap: 96, next: 80 };
 const KEYS = ['id', 'case', 'name', 'short', 'icon', 'seen', 'screen', 'today', 'gap', 'next', 'log'];
@@ -31,6 +32,8 @@ for (const i of ideas) {
   i.seen.forEach((s, f) => { const n = ideaCaption(i, '', f).length; if (n > 250) no(`share caption for "${s[0]}" has ${n} characters, limit 250`); });
   if (!at(i).status) no('has no status');
 }
+// The game needs one idea that is still fiction, and enough questions on both sides for each round.
+{ const E = entries(ideas), A = askable(E), real = A.filter((e) => e.gap < 0).length; if (!E.some((e) => e.gap === null)) bad.push('game: no Black Mirror idea is still fiction, change the last question in quiz.js'); if (real < 6 || A.length - real < 5 || A.length < 11) bad.push('game: not enough Black Mirror ideas for a round'); }
 for (const [f, n] of sizes()) if (n > 60000) bad.push(`${f}: ${n} bytes, limit 60000. Move its last ideas to the next file`);
 warn.forEach((w) => console.log('Warning ', w)); console.log(`${ideas.length} ideas read. Sources not checked yet: ${open}.`);
 if (bad.length) { console.error('\n' + bad.map((b) => 'Error    ' + b).join('\n')); process.exit(1); } console.log('All rules pass.');

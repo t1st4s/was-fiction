@@ -3,9 +3,9 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { createCanvas, GlobalFonts, Path2D } from '@napi-rs/canvas';
 globalThis.Path2D = Path2D;
-const { drawIdea, drawTimeline, drawMap, drawChanges, useCanvas, SIZES } = await import('../public/cards.js');
+const { drawIdea, drawTimeline, drawMap, drawChanges, drawGame, useCanvas, SIZES } = await import('../public/cards.js');
 const { at, out, early, yr, isHit, born, root, slug, scene, ideaPath, low } = await import('../public/model.js');
-const { CFG } = await import('../public/config.js');
+const { CFG } = await import('../public/config.js'), { entries, GAME } = await import('../public/quiz.js');
 const SEO = await import('./seo.mjs'), { PARTS, readIdeas, toJson } = await import('./data.mjs');
 for (const [f, n] of [['wf-wide', 'WF Wide'], ['wf-narrow', 'WF Narrow'], ['wf-text', 'WF Text'], ['wf-text-bold', 'WF Text Bold']]) GlobalFonts.registerFromPath(`public/fonts/${f}.woff2`, n);
 useCanvas((w, h) => createCanvas(w, h));
@@ -59,10 +59,14 @@ for (const t of titles) {
     .replace(/<title>.*?<\/title>/, () => `<title>${esc(q)} | was fiction</title>`).replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${esc(x)}">`)
     .replace('<!--og-->', () => og(q, x, `${site}/t/${k}/`, `${site}/t/${k}/card.png`) + (site ? SEO.showLd(site, t, k, q, list, shows) : '')));
 }
+// The game page: a card for shared links, and the list of answers in plain HTML.
+const E = entries(ideas), playText = 'A one-minute game: 10 ideas from the series, true dates, and the same questions for your friends.';
+png(`${D}/play/card.png`, SIZES.link, (g, w, h) => drawGame(g, w, h, { all: E, site: show }));
+writeFileSync(`${D}/play/index.html`, readFileSync('public/play/index.html', 'utf8').replace('<!--og-->', () => canon(`${site}/play/`) + og(GAME, playText, `${site}/play/`, `${site}/play/card.png`) + (site ? SEO.gameLd(site, GAME, playText) : '')).replace('<div id="answers"></div>', () => `<div id="answers">${SEO.answersHtml(E)}</div>`));
 writeFileSync(`${D}/.nojekyll`, '');
 if (site) {
   const last = (l) => l.map(SEO.changed).sort().pop();
-  writeFileSync(`${D}/sitemap.xml`, SEO.sitemap(site, [['', last(ideas)], ...pages.map(([, k, l]) => [`t/${k}/`, last(l)]), ...ideas.map((i) => [ideaPath(i), SEO.changed(i)])]));
+  writeFileSync(`${D}/sitemap.xml`, SEO.sitemap(site, [['', last(ideas)], ['play/', last(E.map((e) => e.i))], ...pages.map(([, k, l]) => [`t/${k}/`, last(l)]), ...ideas.map((i) => [ideaPath(i), SEO.changed(i)])]));
   writeFileSync(`${D}/feed.xml`, SEO.feed(site, ideas));
   writeFileSync(`${D}/robots.txt`, SEO.robots(site));
   writeFileSync(`${D}/llms.txt`, SEO.llms(site, ideas, pages));
