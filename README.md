@@ -6,6 +6,8 @@ Tracks when ideas from sci-fi films and series become real: dates, statuses, sou
 
 `public/` is the whole site: plain HTML, CSS and JavaScript, with no framework. The ideas are in `public/data/ideas.json`, `ideas-2.json` and the next ones, in case order. Each file stays under 60 KB. The build joins them, and the site publishes one `data/ideas.json`.
 
+The game "Which came first: Black Mirror or real life?" is at `/play/`. Its questions come from the same data: `public/quiz.js` compares the year of each episode with the first `possible`, `somewhere` or `widespread` entry. A link that ends with `#r421-7` gives the same questions as round 421, with 7 as the score to beat.
+
 ## Work on it
 
 Run `npm install`, then `npm start`. Test the data with `npm run check`. Build the site and the share previews with `npm run build -- https://your-site`.

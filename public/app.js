@@ -1,6 +1,7 @@
 import { CFG } from './config.js';
 import { iconSVG } from './icons.js';
 import { ORDER, LABEL, MEANING, at, yr, niceDate, frac, born, out, early, isHit, stampWords, ideaCaption, low, root, deal, linesHit, slug, scene, ideaPath } from './model.js';
+import { entries as duel, bar, UP, DOWN } from './quiz.js';
 import { SIZES, drawIdea, drawBingo, drawBorn, drawTimeline, drawMap, drawChanges, changes, perBin, path, bands, BANDS, HEAD, span, split, NOW, TOP, GRIM } from './cards.js';
 const $ = (i) => document.getElementById(i), esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const ROOT = new URL('.', document.baseURI).href;   // site address, read before an idea changes it
@@ -18,6 +19,9 @@ $('ladder').innerHTML = ORDER.map((s) => `<li class="s-${s}"><h3>${st(s)}</h3>${
 const entries = ideas.flatMap((i) => i.log.filter((l) => l[1] !== 'idea').map((l) => ({ i, l }))).sort((a, b) => b.l[0].localeCompare(a.l[0]));
 $('latest').innerHTML = entries.slice(0, 6).map(({ i, l }) => `<li><button data-id="${i.id}"><time>${niceDate(l[0]).replace(/^([a-z]{3})[a-z]*/i, '$1')}</time><span><b>${esc(i.name)}</b>${esc(l[2])}</span></button></li>`).join('');
 $('watch').innerHTML = ideas.filter((i) => i.next).slice(0, 5).map((i) => `<li><button data-id="${i.id}">${iconSVG(i.icon)}<span><b>${esc(i.name)}</b>${esc(i.next)}</span></button></li>`).join('');
+
+/* the game: a small copy of its chart, with no names, so that it gives no answer away */
+{ const E = duel(ideas).filter((e) => e.gap).sort((a, b) => b.gap - a.gap), w = 520 / E.length, z = UP * 260 / (UP + DOWN); $('duel').innerHTML = E.map((e, k) => { const b = bar(e, 260), up = e.gap > 0; return `<rect x="${k * w}" y="${b.y + (up ? -2 : 2)}" width="${w * 0.72}" height="${b.h}" fill="${up ? '#fff' : '#FF3346'}"/>`; }).join('') + `<path d="M-16 ${z}H3000" stroke="#FFD92E" stroke-width="4"/>`; }
 
 /* filters: they apply to the timeline, the chart and the table */
 const F = { q: '', st: '', sort: 'old', t: '', all: false, long: false, col: '', down: false };
@@ -60,7 +64,8 @@ function drawRows() {
 function drawMapBox() {
   const L = list(); if (!F.t || F.st || L.length < 3) { $('map').innerHTML = ''; return; }
   const B = bands(L, year);
-  if (!$('map').firstChild) $('map').innerHTML = '<div class="mhead"><h2></h2><button class="pri" data-map>Share this picture</button></div><div class="bands"></div>';
+  if (!$('map').firstChild) $('map').innerHTML = '<div class="mhead"><h2></h2><div class="acts"><a class="btn dark" data-play href="play/">Play the game</a><button class="pri" data-map>Share this picture</button></div></div><div class="bands"></div>';
+  $('map').querySelector('[data-play]').hidden = F.t !== 'Black Mirror';
   $('map').querySelector('h2').textContent = `How much of ${F.t} is already real?`;
   $('map').querySelector('.bands').innerHTML = BANDS.filter((s) => B[s].length).map((s) => `<section class="s-${s}"><h3>${HEAD[s]}</h3><ul>${B[s].map((e) => `<li><button data-id="${e.ideas[0].id}">${iconSVG(e.ideas[0].icon)}<span><b>${esc(e.t)}</b>${esc(e.ideas.map((i) => i.short).join(', '))}</span></button></li>`).join('')}</ul></section>`).join('');
 }
