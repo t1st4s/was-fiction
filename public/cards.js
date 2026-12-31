@@ -1,5 +1,6 @@
 // Draws the share images. The same code runs in the browser and in scripts/build.mjs.
 import { ICONS } from './icons.js';
+import { bar, UP, DOWN, ROUND, GAME, rank, periods } from './quiz.js';
 import { ORDER, LABEL, at, yr, born, out, early, isHit, stampWords, low, step, linesHit, scene, firstSeen } from './model.js';
 export const C = { yellow: '#FFD92E', ink: '#15130C', paper: '#FFFFFF', red: '#D9182B', idea: '#FFFFFF', possible: '#ADA6FA', somewhere: '#6F62EE', widespread: '#2416B8' };
 export const on = (s) => (isHit(s) ? '#FFFFFF' : C.ink);
@@ -220,4 +221,26 @@ function row(g, i, x, y, w, h) {
   const s = at(i).status; g.fillStyle = C.yellow; g.fillRect(x, y, w, h); icon(g, i.icon, x + h * 0.18, y + h * 0.14, h * 0.72, C.ink);
   fit(g, i.name, x + h * 1.15, y + h * 0.28, w - h * 1.15 - h * 1.95, h * 0.6, WIDE, Math.round(h * 0.4), 16, 1, C.ink);
   g.fillStyle = C.red; g.fillRect(x + w - h * 1.75, y + h * 0.14, h * 1.6, h * 0.72); line(g, String(yr(out(i))), x + w - h * 0.95, y + h * 0.66, h * 0.46, WIDE, '#FFFFFF', 'center');
+}
+// The game: the score of one round, or the invitation to play when there is no score yet.
+export function drawGame(g, W, H, { got = null, all = [], site = '' } = {}) {
+  const land = W > H, tall = H > 1600, m = Math.round(Math.min(W, H) * 0.055), foot = land ? 84 : 118, bot = H - (tall ? 250 : 0) - foot, down = '#FF3346', w = W - m * 2; let y = tall ? 210 : m;
+  g.fillStyle = C.ink; g.fillRect(0, 0, W, H);
+  const zl = land ? 32 : 48; logo(g, m, y + zl * 0.95, zl, '#FFFFFF'); y += zl * (land ? 1.75 : 2);
+  const s = got ? got.filter((x) => x.ok).length : 0;
+  if (got) {
+    y += fit(g, GAME, m, y, w, 150, WIDE, 56, 30, 1.06, '#FFFFFF') + 18; const z = 270, sw = line(g, String(s), m - 8, y + z * 0.8, z, WIDE, C.yellow); line(g, `of ${ROUND}`, m + sw + 14, y + z * 0.8, 78, WIDE, '#FFFFFF'); y += z * 0.93;
+    y += fit(g, rank(s), m, y, w, 80, WIDE, 56, 30, 1.06, '#FFFFFF') + 26;
+  } else y += fit(g, GAME, m, y, w, 160, WIDE, 66, 34, 1.04, '#FFFFFF') + 22;
+  // The bars: white up = the episode was first, red down = real life was first, dashed = still fiction.
+  const marks = got ? 50 : 14, h = bot - marks - y, P = got ? [got.map((x) => x.e)] : periods(all).map((p) => p.list), N = got ? ROUND : P.flat().length, gap = got ? 0 : 34, cw = (w - gap * (P.length - 1)) / N, bw = cw * 0.68, zero = y + UP * h / (UP + DOWN); let x = m;
+  P.forEach((L) => { L.forEach((e, k) => {
+    const b = bar(e, h, 7), X = x + (cw - bw) / 2;
+    if (e.gap === null) { g.save(); g.strokeStyle = '#FFFFFF'; g.lineWidth = got ? 4 : 3; g.setLineDash([10, 8]); g.strokeRect(X + 2, y + 2, bw - 4, zero - y - 8); g.restore(); } else if (e.gap === 0) { g.fillStyle = '#FFFFFF'; g.fillRect(X, zero - 10, bw, 7); } else { g.fillStyle = e.gap > 0 ? '#FFFFFF' : down; g.fillRect(X, y + b.y + (e.gap > 0 ? -3 : 3), bw, b.h); }
+    if (got) { const ok = got[k].ok, c = X + bw / 2, Y = bot - 30; g.strokeStyle = ok ? C.yellow : '#FFFFFF'; g.lineWidth = 6; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(ok ? `M${c - 13} ${Y}l9 11 17-22` : `M${c - 10} ${Y - 10}l20 20m0-20l-20 20`)); }
+    x += cw;
+  }); x += gap; });
+  g.fillStyle = C.yellow; g.fillRect(0, zero - 3, W, 6);
+  g.fillRect(0, bot, W, foot); const t = got ? (s === ROUND ? 'Can you do the same?' : 'Can you beat me?') : 'Play: 10 questions, one minute', z = land ? 34 : 44; line(g, t, m, bot + foot * 0.5 + z * 0.36, z, WIDE, C.ink);
+  if (site) { const u = `${site}/play`; g.font = `${z}px ${WIDE}`; const room = w - g.measureText(t).width - 24; line(g, u, W - m, bot + foot * 0.5 + z * 0.3, size(g, u, room, z * 0.8, BOLD), BOLD, C.ink, 'right'); }
 }
