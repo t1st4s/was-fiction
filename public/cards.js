@@ -68,6 +68,10 @@ function ladder(g, i, x, y, w, h) {
 export const NOW = Math.max(2026, new Date().getFullYear());
 // Best-known ideas for the general image, where all of them would be too small to read.
 const PICK = ['moon-trip', 'video-call', 'translator', 'chess', 'tablet', 'pocket-phone', 'robot-servant', 'flying-car', 'hologram', 'bionic-hand', 'passes-for-human', 'autonomous-weapons', 'deepfake', 'hoverboard', 'robotaxi', 'de-extinction', 'brain-plug', 'chosen-baby', 'face-recognition', 'griefbot', 'ai-lover', 'record-everything', 'time-travel', 'teleport'];
+// Rows on the start page before the visitor asks for all of them.
+export const TOP = [...PICK, 'record-everything', 'social-score', 'robot-dog', 'mind-upload', 'griefbot', 'jetpack', 'space-tourism', 'lightsaber', 'wrist-phone', 'video-call-filter', 'cloned-voice', 'lip-reading', 'digital-wardrobe', 'clone-pet', 'glasses-at-dinner', 'fired-by-video', 'swear-fine-machine', 'rain-to-the-minute', 'robot-boxing', 'dream-ads', 'pain-for-money', 'viewer-gifts', 'canned-fresh-air', 'insect-protein-bars'];
+// War, violence and death: they stay out of the playful "born in" picture and caption.
+export const GRIM = ['autonomous-weapons', 'hunter-drone', 'laser-defence', 'prisoner-soldiers', 'women-barred-work', 'pain-for-money', 'assisted-dying', 'filming-not-helping'];
 // Rows are { i: idea, t: title to print, y: year on screen }.
 export const span = (S) => { const e = S.i.log.filter((l) => l[1] !== 'note' && l[1] !== 'idea'), f = e.filter((l) => yr(l[0]) < S.y); return f.length ? e.map((l) => [l[0], l[1]]) : [[String(S.y), 'idea'], ...e.map((l) => [l[0], l[1]])]; };
 export function drawTimeline(g, W, H, list, { year = NOW, title = '', pick = false, site = '' } = {}) {
@@ -200,7 +204,7 @@ export function split(ideas, y) {
   was.sort((a, b) => yr(out(b)) - yr(out(a))); return { was, still, before };
 }
 export function drawBorn(g, W, H, ideas, y0, site = '') {
-  g.fillStyle = C.widespread; g.fillRect(0, 0, W, H); const land = W > H, m = Math.round(Math.min(W, H) * 0.06), { was, still } = split(ideas, y0), tall = H > 1600;
+  g.fillStyle = C.widespread; g.fillRect(0, 0, W, H); const land = W > H, m = Math.round(Math.min(W, H) * 0.06), { was, still } = split(ideas.filter((i) => !GRIM.includes(i.id)), y0), tall = H > 1600;
   const top = tall ? 220 : m, bot = tall ? H - 260 : H - m; logo(g, m, top + 44, land ? 38 : 48, '#FFFFFF');
   if (land) {
     line(g, 'Born in', m, top + 160, 54, WIDE, '#FFFFFF'); line(g, String(y0), m, top + 300, 150, WIDE, C.yellow); fit(g, 'All of this was still fiction that year.', m, top + 340, W * 0.36, 130, TEXT, 34, 22, 1.25, '#FFFFFF');
