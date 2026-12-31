@@ -1,6 +1,6 @@
 // Text that search engines and AI assistants can read without running JavaScript:
 // the case file and the list of ideas inside each page, structured data, robots.txt, sitemap.xml and llms.txt.
-import { ORDER, LABEL, MEANING, at, yr, niceDate, early, out, isHit, scene, ideaPath, root, slug } from '../public/model.js';
+import { ORDER, LABEL, MEANING, at, yr, niceDate, early, out, isHit, scene, ideaPath, root, slug, SERIES } from '../public/model.js';
 
 export const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
@@ -26,7 +26,7 @@ export function indexHtml(ideas, title = 'All ideas') {
 }
 
 // Structured data (schema.org) for each kind of page.
-const work = (t, y, shows) => { const r = root(t), ep = shows[r] && t.startsWith(r + ': '); return ep ? { '@type': 'TVEpisode', name: t.slice(r.length + 2), datePublished: String(y), partOfSeries: { '@type': 'TVSeries', name: r } } : { '@type': shows[t] ? 'TVSeries' : 'Movie', name: t, datePublished: String(y) }; };
+const work = (t, y, shows) => { const r = root(t), ep = (shows[r] || SERIES.includes(r)) && t.startsWith(r + ': '); return ep ? { '@type': 'TVEpisode', name: t.slice(r.length + 2), datePublished: String(y), partOfSeries: { '@type': 'TVSeries', name: r } } : { '@type': shows[t] || SERIES.includes(t) ? 'TVSeries' : 'Movie', name: t, datePublished: String(y) }; };
 export function siteLd(site, ideas, social) {
   const last = ideas.map(changed).sort().pop();
   return ld({ '@context': 'https://schema.org', '@graph': [
