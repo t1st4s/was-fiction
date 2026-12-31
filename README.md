@@ -4,7 +4,7 @@
 
 Tracks when ideas from sci-fi films and series become real: dates, statuses, sources and infographics.
 
-`public/` is the whole site: plain HTML, CSS and JavaScript, with no framework. `public/data/ideas.json` is the only source of data.
+`public/` is the whole site: plain HTML, CSS and JavaScript, with no framework. The ideas are in `public/data/ideas.json`, `ideas-2.json` and the next ones, in case order. Each file stays under 60 KB. The build joins them, and the site publishes one `data/ideas.json`.
 
 ## Work on it
 
@@ -14,7 +14,7 @@ The build also writes what search engines and AI assistants read without JavaScr
 
 ## How a status changes
 
-1. A pull request changes `public/data/ideas.json`, with a date and a source for each change.
+1. A pull request changes the ideas files in `public/data/`, with a date and a source for each change.
 2. The check job tests the data and attaches share images for each changed idea.
 3. The owner reads the pull request, then merges or closes it.
 
