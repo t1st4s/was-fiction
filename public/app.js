@@ -1,7 +1,7 @@
 import { CFG } from './config.js';
 import { iconSVG } from './icons.js';
 import { ORDER, LABEL, MEANING, at, yr, niceDate, frac, born, out, early, isHit, stampWords, ideaCaption, low, root, deal, linesHit, slug, scene, ideaPath } from './model.js';
-import { SIZES, drawIdea, drawBingo, drawBorn, drawTimeline, drawMap, drawChanges, changes, perBin, path, bands, BANDS, HEAD, span, split, NOW } from './cards.js';
+import { SIZES, drawIdea, drawBingo, drawBorn, drawTimeline, drawMap, drawChanges, changes, perBin, path, bands, BANDS, HEAD, span, split, NOW, TOP, GRIM } from './cards.js';
 const $ = (i) => document.getElementById(i), esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const ROOT = new URL('.', document.baseURI).href;   // site address, read before an idea changes it
 const THIS = NOW, ideas = await (await fetch('data/ideas.json')).json(), SHOWS = await (await fetch('data/shows.json')).json(), by = Object.fromEntries(ideas.map((i) => [i.id, i]));
@@ -20,7 +20,7 @@ $('latest').innerHTML = entries.slice(0, 6).map(({ i, l }) => `<li><button data-
 $('watch').innerHTML = ideas.filter((i) => i.next).slice(0, 5).map((i) => `<li><button data-id="${i.id}">${iconSVG(i.icon)}<span><b>${esc(i.name)}</b>${esc(i.next)}</span></button></li>`).join('');
 
 /* filters: they apply to the timeline, the chart and the table */
-const F = { q: '', st: '', sort: 'old', t: '', all: false, col: '', down: false };
+const F = { q: '', st: '', sort: 'old', t: '', all: false, long: false, col: '', down: false };
 $('st').insertAdjacentHTML('beforeend', ORDER.map((s) => `<option value="${s}">${LABEL[s]}</option>`).join(''));
 const roots = {}; ideas.forEach((i) => new Set(i.seen.map((s) => root(s[0]))).forEach((r) => { roots[r] = (roots[r] || 0) + 1; }));
 const titles = Object.keys(roots).sort((a, b) => roots[b] - roots[a] || a.localeCompare(b));
@@ -44,13 +44,15 @@ let A = 1960, year = THIS, timer = 0;
 const Z = THIS + 1, pct = (y) => Math.max(0, Math.min(100, (y - A) / (Z - A) * 100)), cut = (y) => (y >= THIS ? 100 : pct(y + 1));
 $('year').max = THIS;
 function drawRows() {
-  const L = list(); A = F.t && L.length ? Math.min(...L.map((r) => r.y), THIS - 12) - 1 : 1960; $('year').min = A;
+  // The start page shows the best-known ideas first. A filter, or the button below, shows the others.
+  const all = list(), few = !F.t && !F.st && !F.long && all.length > 80, L = few ? all.filter((r) => TOP.includes(r.i.id)) : all; A = F.t && L.length ? Math.min(...L.map((r) => r.y), THIS - 12) - 1 : 1960; $('year').min = A;
   const gap = THIS - A > 40 ? 10 : THIS - A > 18 ? 5 : 2, T = []; for (let v = Math.ceil(A / gap) * gap; v <= THIS; v += gap) T.push(v);
   $('axis').innerHTML = `<div>${T.map((t, k) => `<span class="${k % 2 ? 'odd' : ''}" style="left:${pct(t)}%">${t}</span>`).join('')}</div>`;
   const G = []; L.forEach((r) => { const g = G.at(-1); if (g && g[0].t === r.t) g.push(r); else G.push([r]); });
   $('rows').innerHTML = G.map((g, k) => `${g[0].show && g[0].show !== G[k - 1]?.[0].show ? `<h2 class="show">${esc(g[0].show)} <button class="text" data-t="${esc(g[0].show)}">How much is real?</button></h2>` : ''}<div class="group${g[0].show ? ' ep' : ''}"><h3>${esc(g[0].t)} <span>${Math.min(...g.map((r) => r.y))}</span></h3><div>${g.map((r) => {
     const S = span(r).map((l) => [pct(frac(l[0])), l]);
     return `<button class="row" data-id="${r.i.id}" data-film="${r.f || 0}" data-y="${r.y}"><span class="who">${iconSVG(r.i.icon)}<b>${esc(r.i.short)}</b></span><span class="track"><span class="bars">${S.map(([a, l], k) => { const b = k + 1 < S.length ? S[k + 1][0] : 100; return b > a || k === S.length - 1 ? `<i class="s-${l[1]}" style="left:${Math.min(a, 99.4)}%;width:${Math.max(0.6, b - a)}%" title="${LABEL[l[1]]}, ${niceDate(l[0])}">${b - a > 14 ? yr(l[0]) : b - a > 7 ? `<s>${yr(l[0])}</s>` : ''}</i>` : ''; }).join('')}${r.i.log.filter((l) => l[1] === 'note' && yr(l[0]) >= Math.min(r.y, yr(span(r)[0][0])) && yr(l[0]) >= A).map((l) => `<u style="left:${pct(frac(l[0]))}%" title="${esc(niceDate(l[0]) + ': ' + l[2])}"></u>`).join('')}</span></span><span class="now"></span></button>`; }).join('')}</div></div>`).join('') || '<p class="empty">No idea matches. Pick another title or status.</p>';
+  if (few) $('rows').insertAdjacentHTML('beforeend', `<p class="more"><button data-long>Show all ${all.length} ideas</button></p>`);
   const none = SHOWS[F.t] && !F.st ? SHOWS[F.t].filter((e) => !L.some((r) => r.t === e[0])).map((e) => e[0]) : [];
   if (none.length) $('rows').insertAdjacentHTML('beforeend', `<p class="none">No technology idea on file for: ${esc(none.join(', '))}.</p>`);
   setYear(Math.max(A, year));
@@ -90,13 +92,13 @@ let pin = '', lit = '', D = null, cur = 0, chartW = 0;
 function drawChart() {
   const el = $('dots'), W = el.clientWidth; if (!W) return; chartW = W;
   const m = { l: 30, r: 6, t: 34, b: 30 }; D = changes([...new Set(list().map((r) => r.i))], W - m.l - m.r);
-  const dy = Math.max(Math.min(30, 330 / D.max), 14), H = m.t + m.b + Math.max(D.max * dy, 120), base = H - m.b, r = Math.min(D.cw, dy) / 2 - 1, R = Math.min(r, 9);
+  const dy = Math.max(Math.min(30, 330 / D.max), W < 500 ? 7 : 12), H = m.t + m.b + Math.max(D.max * dy, 120), base = H - m.b, r = Math.min(D.cw, dy) / 2 - 1, R = Math.min(r, 9);
   D.dots.forEach((e) => { e.X = m.l + e.x; e.Y = base - (e.k - 0.5) * dy; }); D.R = R; cur = Math.max(0, Math.min(cur, D.dots.length - 1));
   let o = `<text x="0" y="14">${perBin(D.bin)}</text>` + D.counts.map((v) => { const y = base - (v - 0.5) * dy; return `<path d="M${m.l} ${y}H${W - m.r}" stroke="#ddd9cc"/><text x="${m.l - 8}" y="${y + 5}" text-anchor="end">${v}</text>`; }).join('');
   o += `<path d="M${m.l} ${base}H${W - m.r}" stroke="#15130C" stroke-width="3"/>${D.old ? `<text x="${m.l}" y="${base + 20}">Earlier</text>` : ''}`;
   o += D.ticks.filter(([, x]) => (!D.old || x > 72) && x < W - m.l - m.r - 14).map(([v, x]) => `<text x="${m.l + x}" y="${base + 20}" text-anchor="middle">${v}</text>`).join('');
   el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.style.height = H + 'px';
-  el.innerHTML = o + `<g class="all">${D.dots.map((e) => `<circle class="d-${e.s}" cx="${e.X}" cy="${e.Y}" r="${R}"/>`).join('')}</g><g id="lit"></g>`;
+  el.innerHTML = o + `<g class="all${R < 4 ? ' small' : ''}">${D.dots.map((e) => `<circle class="d-${e.s}" cx="${e.X}" cy="${e.Y}" r="${R}"/>`).join('')}</g><g id="lit"></g>`;
   light(pin);
 }
 function light(id) {
@@ -157,7 +159,7 @@ function go(path, push) { try { history[push ? 'pushState' : 'replaceState'](pus
 const ideaAt = () => { const m = location.href.startsWith(ROOT) && /^i\/([\w-]+)(?:\/([\w-]+))?\/?(?:index\.html)?(?:[?#]|$)/.exec(location.href.slice(ROOT.length)); return m && by[m[1]] ? m[1] : ''; };
 // The film in the address, such as i/ai-refuses-shutdown/terminator-2-judgment-day/. Without one: the first film.
 const filmAt = (i) => Math.max(0, i.seen.findIndex((s) => location.href.slice(ROOT.length).split(/[?#]/)[0].split('/')[2] === slug(s[0])));
-$('rows').addEventListener('click', (e) => { if (e.target.dataset.t) { pickTitle(e.target.dataset.t); $('board').scrollIntoView(); } });
+$('rows').addEventListener('click', (e) => { if ('long' in e.target.dataset) { F.long = true; const y = scrollY; drawRows(); scrollTo(0, y); return; } if (e.target.dataset.t) { pickTitle(e.target.dataset.t); $('board').scrollIntoView(); } });
 $('map').addEventListener('click', (e) => { if ('map' in e.target.dataset) { stop(); share({ k: 'map' }); } });
 
 /* bingo, a side game */
@@ -175,8 +177,8 @@ let bornYear = Math.max(1940, Math.min(2020, +store.get('wf-born') || 1990)); $(
 function drawBornList() {
   const { was: w, still } = split(ideas, bornYear);
   $('bornList').innerHTML = w.map((i) => `<li><button data-id="${i.id}">${iconSVG(i.icon)}<b>${esc(i.name)}</b><span class="date">${yr(out(i))}</span></button></li>`).join('');
-  const wait = still.filter((i) => at(i).status === 'idea').map((i) => low(i.short)).join(', ');
-  $('bornStill').textContent = `The red date is the year each one left the screen.${wait ? ` Still waiting with you: ${wait}.` : ''}`;
+  const wait = still.filter((i) => at(i).status === 'idea').slice(0, 8).map((i) => low(i.short)).join(', ');
+  $('bornStill').textContent = `The red date is the year each one left the screen.${wait ? ` Still waiting with you: ${wait}, and more.` : ''}`;
 }
 const setBorn = (v) => { if (v < 1940 || v > 2020 || !v) return; bornYear = v; if (+$('by').value !== v) $('by').value = v; store.set('wf-born', v); drawBornList(); };
 $('by').oninput = (e) => setBorn(+e.target.value); $('bm').onclick = () => setBorn(bornYear - 1); $('bp').onclick = () => setBorn(bornYear + 1);
@@ -205,7 +207,7 @@ function caption(j) {
   const u = page(j) ? '\n' + page(j) : '';
   if (j.k === 'idea') return ideaCaption(j.i, page(j), j.f);
   if (j.k === 'chart') return `${j.i ? `${j.i.name}: ${path(changes([j.i], 900).dots, j.i.id).map((e) => `${e.s === 'idea' ? 'on screen' : LABEL[e.s].toLowerCase()} in ${e.y}`).join(', ')}.` : `Every step ${F.t ? `of ${F.t} ` : ''}from fiction to real life, one dot at a time.`} Which idea is next?\n#WasFiction${u}`;
-  if (j.k === 'born') return `I was born in ${bornYear}. Still science fiction that year: ${split(ideas, bornYear).was.filter((i) => i.id !== 'autonomous-weapons').slice(0, 4).map((i) => low(i.short)).join(', ')}. What about your year?\n#WasFiction${u}`;
+  if (j.k === 'born') return `I was born in ${bornYear}. Still science fiction that year: ${split(ideas, bornYear).was.filter((i) => !GRIM.includes(i.id)).slice(0, 4).map((i) => low(i.short)).join(', ')}. What about your year?\n#WasFiction${u}`;
   if (j.k === 'map') { const B = bands(list(), year), x = [...B.widespread, ...B.somewhere].slice(0, 3).map((e) => `${e.t} (${low(e.ideas[0].short)})`).join(', '); return `How much of ${F.t} is already real?${x ? ` Out in the world: ${x}.` : ''} Which one is next?\n#WasFiction${u}`; }
   if (j.k === 'time') return `${F.t ? F.t + ': when' : 'When'} science fiction became real. ${year < THIS ? 'The state of things in ' + year : 'Every date has a source'}. What comes next?\n#WasFiction${u}`;
   const h = linesHit(cells, THIS).length; return `Sci-fi bingo, ${THIS}. Reality calls ${h ? (h > 1 ? `bingo, ${h} times` : 'bingo') : 'no bingo yet'}. Which square is next?\n#WasFiction${u}`;
