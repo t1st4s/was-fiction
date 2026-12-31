@@ -41,9 +41,12 @@ export function ideaCaption(i, url = '', f = 0) {
   const s = at(i), w = early(i) ? `Reality was first, in ${yr(out(i))}.` : isHit(s.status) ? `Was fiction until ${yr(out(i))}.` : s.status === 'possible' ? `Possible since ${yr(s.date)}, but not in use yet.` : 'Still fiction.';
   return `${i.name}. ${i.seen[f][0]}, ${i.seen[f][1]}.${f ? ` ${firstSeen(i)}.` : ''} ${w}\n${i.today}\n#WasFiction${url ? '\n' + url : ''}`;
 }
+// Series and film families: their episodes and sequels share one filter and one page.
+export const SERIES = ['Doctor Who', 'Futurama', 'Love, Death & Robots', 'Star Trek', 'The Jetsons', 'The Simpsons', 'The Twilight Zone', 'Westworld', 'Years and Years'];
 export function root(t) {
   for (const k of ['Terminator', 'Blade Runner', 'Back to the Future', 'Black Mirror']) if (t.includes(k)) return k;
-  if (t === 'The Empire Strikes Back') return 'Star Wars';
+  if (['The Empire Strikes Back', 'Return of the Jedi'].includes(t)) return 'Star Wars';
+  for (const k of [...SERIES, 'Star Wars', 'Mission: Impossible']) if (t === k || t.startsWith(k + ':') || t.startsWith(k + ' ')) return k;
   return t.startsWith('2001') ? '2001' : t;
 }
 export const LINES = (() => { const L = []; for (let r = 0; r < 5; r++) L.push([0, 1, 2, 3, 4].map((c) => r * 5 + c)); for (let c = 0; c < 5; c++) L.push([0, 1, 2, 3, 4].map((r) => r * 5 + c)); L.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]); return L; })();
