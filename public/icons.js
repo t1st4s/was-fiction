@@ -183,5 +183,13 @@ family:["M5 12h20v14H5zM15 12V5M10 26v17M20 26v17M31 27h13v9H31zM37.500 27v-5M34
 "tv-watches-you":["M4 9h40v28H4zM15 44h18M10 23c4-6 8-8 14-8s10 2 14 8c-4 6-8 8-14 8s-10-2-14-8z","M24 18.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z"],
 "fake-fingerprint":["M13 44V18a11 11 0 0 1 22 0v26M18 44V20a6 6 0 0 1 12 0v8M24 21v15M30 34v10M24 41v3","M36 3l3 4 5-2-2 5 4 3-5 1v5l-4-4-4 2 1-5-4-3 5-1z"],
 "fired-by-video":["M4 6h40v28H4zM14 43h20M24 34v9","M12 13h7v3h-7zM12 18h7v3h-7zM27 11l3-3 4 4 4-4 3 3-4 4 4 4-3 3-4-4-4 4-3-3 4-4zM12 25h24v4H12z"],
+"spy-cockroach":["M17 20L6 14M17 27H4M18 34L7 42M31 20l11-6M31 27h13M30 34l11 8M21 11L14 3M27 11l7-8","M24 10c6 0 9 6 9 15s-4 18-9 18-9-9-9-18 3-15 9-15zM20 19v9h8v-9zM22 21h4v5h-4z"],
+"dog-drone":["M8 6h12M28 6h12M14 6v5h20V6M24 15L14 30M13 36l-3 8M19 37v7M32 37v7M37 36l3 8","M18 9h12v8H18zM5 27l8-4 5 6h17l6-6 2 2-5 8v5H13v-6H6z"],
+"false-memory":["M14 44v-8H8v-8l-4-2 5-8C10 9 16 4 25 4c11 0 18 7 18 17 0 7-3 10-6 13v10","M16 12h19v16H16zM19 25h13l-4-7-3 4-2-2zM20 14.500a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"],
+"plastic-clogs":["M4 36c0-13 7-22 18-22 7 0 9 6 14 9 5 2 8 6 8 13zM4 42h40M24 15c6-8 17-5 18 8","M14 21a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM21 19a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM12 28a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM20 27a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM28 27a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"],
+"smarter-monkeys":["M11 21a13 13 0 0 1 26 0v9a13 13 0 0 1-26 0zM11 19a5 5 0 0 0 0 10M37 19a5 5 0 0 1 0 10M19 35c3 2 7 2 10 0","M17 21h5v5h-5zM26 21h5v5h-5zM22 29h4v3h-4zM22 1h4v5h-4zM8 4l3-2 3 4-3 2zM40 4l-3-2-3 4 3 2z"],
+"dead-account":["M9 44V20a15 15 0 0 1 30 0v24M4 44h40M19 27v-4a5 5 0 0 1 10 0v4","M16 27h16v12H16zM22.500 30v5h3v-5z"],
+"liquid-breathing":["M8 23a16 16 0 0 1 32 0v9H8zM5 32h38v10H5z","M12 23c4-3 8 3 12 0s8 3 12 0v6H12zM20 10a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM28 13a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM22 35h4v4h-4z"],
+"web-shooter":["M4 4l28 28M4 4h34M4 4v34M16 4c1 6-6 13-12 12M28 4c1 13-11 25-24 24M4 4l34 16M4 4l16 34","M34 30h10v14H30V34z"],
 };
 export const iconSVG = (n) => { const [s, f] = ICONS[n]; return `<svg class="ic" viewBox="0 0 48 48" aria-hidden="true">${s ? `<path d="${s}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}${f ? `<path d="${f}" fill="currentColor" fill-rule="evenodd"/>` : ''}</svg>`; };
